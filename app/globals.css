@@ -1,175 +1,711 @@
 @import "tailwindcss";
-@theme{
- --color-lime:#c1fa66;
- --color-ink:#152117;
+@theme {
+  --color-lime: #c1fa66;
+  --color-ink: #152117;
 }
-:root{--edge:clamp(18px,2.35vw,44px)}
-@layer base{
- body{font:500 15px "DM Sans Variable",sans-serif;background:#18241d;color:white;overflow:hidden}
- button{@apply flex items-center justify-center gap-2 cursor-pointer transition-colors font-semibold disabled:cursor-not-allowed disabled:opacity-45}
- button:focus-visible,summary:focus-visible{outline:3px solid #449df7;outline-offset:3px}
- svg{flex-shrink:0}
- h2{@apply text-[25px] leading-tight font-bold tracking-tight}
- p{@apply my-2 text-sm text-stone-600}
- small{@apply text-[13px] font-medium}
- input,select{accent-color:#128342}
- label,details{@apply mt-3 block text-sm}
- summary{@apply cursor-pointer font-bold}
+:root {
+  --edge: clamp(18px, 2.35vw, 44px);
 }
-.glass{@apply border border-white/25 bg-[#111b17]/80 shadow-xl backdrop-blur-xl}
-.split{@apply flex items-center justify-between gap-2}
-.primary,.secondary{@apply h-11 rounded-full px-5 text-sm font-bold transition hover:brightness-95}
-.primary{@apply bg-lime text-ink hover:bg-[#d7ff8a]}
-.secondary{@apply bg-[#e9eee6] text-ink}
-.wide{@apply h-12 w-full text-base}
-.round{@apply size-11 rounded-full hover:bg-emerald-900}
-.round svg{width:20px}
-.hud{@apply pointer-events-none absolute inset-x-[var(--edge)] z-10 flex items-center justify-between}
-.hud>*{pointer-events:auto}
-header{top:clamp(16px,3.2vh,34px)}
-footer{bottom:var(--edge)}
-.hours,.utilities,.brand,.find,.hint,.summary,.mode,.skip{@apply flex items-center gap-3 rounded-full}
-.hours{@apply h-11 px-5 text-sm}
-.hours i{width:9px;height:9px;background:#c1fa66;border-radius:50%;box-shadow:0 0 0 4px #baff731c}
-.utilities time{margin-right:10px;text-shadow:0 1px 5px #111}
-.loading{@apply fixed inset-0 z-50 grid place-content-center justify-items-center gap-4 bg-[#102b21] text-3xl font-bold tracking-tight}
-.loading progress{@apply mt-2 h-1.5 w-56 accent-lime}
-.outside,.outside:after,.building,.door-left,.door-right{position:absolute;inset:0}
-.outside{background:#161c18;overflow:hidden}
-.outside:after{content:"";pointer-events:none;background:linear-gradient(#08140db0,transparent 21%,transparent 62%,#0a130e92 100%)}
-.facade{width:max(105vw,182dvh);height:max(59.0625vw,102.375dvh);position:absolute;top:50%;left:50%;translate:-50% -50%;transform-origin:50% 60%}
-.building,.door-left,.door-right{background:url('/images/exterior.webp') center/100% 100%}
-.building{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 0,42.72% 47.3%,42.72% 75.6%,57.34% 75.6%,57.34% 47.3%,42.72% 47.3%)}
-.door-left,.door-right{inset:47.25% auto 24.35% 42.65%;width:7.4%;background-size:1351.35% 352.11%;background-position:46.06% 66%}
-.door-right{left:50%;background-position:54% 66%}
-.skip{@apply absolute top-[100px] right-[var(--edge)] px-4 py-2 text-sm}
-.welcome{position:absolute;left:50%;translate:-50%;width:min(865px,94vw);bottom:clamp(18px,4.5vh,64px);padding:22px 25px 24px;border-radius:30px;background:#101a15de}
-.welcome h2{font-size:21px}
-.list-link{@apply text-sm text-lime hover:underline}
-.modebar{@apply mt-5 flex gap-4}
-.modes{@apply grid flex-1 grid-cols-5 gap-2}
-.modes button{@apply h-20 flex-col gap-2 rounded-[17px] border border-white/15 bg-white/5 text-[13px] hover:bg-white/15}
-.modes button[aria-pressed=true]{@apply border-lime bg-lime/15 text-lime}
-.enter{@apply h-20 rounded-[17px] px-6 text-base}
-.brand{@apply text-2xl font-extrabold tracking-tight drop-shadow-lg}
-.brand>svg{margin-left:-4px}
-.find{position:absolute;left:50%;translate:-50%;width:clamp(240px,30%,420px);height:47px;padding:0 17px;justify-content:start;font-size:14px}
-kbd{@apply ml-auto rounded border border-white/30 px-2}
-.map-button{@apply absolute top-28 left-[var(--edge)] flex-col rounded-3xl p-3 text-xs}
-.mini{width:103px}
-.tools{@apply absolute top-28 right-[var(--edge)] flex-col gap-1 rounded-3xl p-1.5}
-.tools button{@apply min-h-16 w-[66px] flex-col gap-1 rounded-[18px] text-[12px] hover:bg-white/15}
-.mode{@apply h-14 px-5}
-.mode svg:first-child,.tools svg{color:var(--color-lime)}
-.hint{@apply absolute left-1/2 -translate-x-1/2 px-4 py-2 text-xs}
-.summary{@apply gap-5 p-2 pl-5}
-.summary button:first-child{@apply gap-4 text-base font-bold}
-.count{position:relative}
-.count b{@apply absolute -top-2 -right-2 grid min-w-5 place-items-center rounded-full bg-lime p-0.5 text-[11px] text-ink}
-.reticle{@apply pointer-events-none absolute top-1/2 left-1/2 size-2 -translate-1/2 rounded-full border border-black/40 bg-white}
-.focus{@apply absolute bottom-[29%] left-1/2 max-w-[88vw] -translate-x-1/2 rounded-2xl bg-white p-2 pr-4 text-left text-ink shadow-lg}
-.focus small,.product-summary small{@apply block text-[12px] text-stone-500}
-.joystick{display:none}
-.notice{@apply sticky bottom-1 mx-auto w-fit rounded-full bg-ink px-5 py-3 text-center text-sm text-white shadow-xl}
-main>.notice{@apply absolute top-24 left-1/2 -translate-x-1/2}
-dialog{@apply m-auto max-h-[92dvh] w-[480px] max-w-[94vw] overflow-auto overscroll-contain rounded-[26px] bg-[#fcfdfa] text-ink shadow-2xl outline-0}
-dialog[open]{animation:enter .2s ease-out}
-dialog::backdrop{background:#08130977;backdrop-filter:blur(6px)}
-dialog.billing,dialog.receipt,dialog.cart{margin-right:var(--edge)}
-dialog.billing::backdrop,dialog.receipt::backdrop{background:#08130927;backdrop-filter:none}
-@keyframes enter{from{opacity:0;transform:translateY(11px)}}
-.sheet{@apply p-6}
-.close{@apply absolute top-4 right-4 z-10 size-9 bg-[#edf1e9] hover:bg-[#dce4d8]}
-.field{@apply my-3 block h-11 w-full rounded-xl border border-stone-300 bg-white px-3 text-base outline-emerald-700}
-.product-row{@apply flex min-h-16 items-center gap-2 border-b border-stone-200 py-2 text-sm}
-.product-summary{@apply min-w-0 grow justify-start text-left hover:text-emerald-700}
-.thumb{@apply size-12 shrink-0 rounded-xl bg-[#eff1eb] bg-contain bg-center bg-no-repeat}
-.small-button{@apply size-9 shrink-0 rounded-full bg-stone-100 hover:bg-stone-200}
-.small-button.add{@apply bg-lime}
-.quantity button{@apply h-9 w-8 rounded-full hover:bg-stone-200}
-.quantity b{@apply min-w-5}
-.product{width:400px}
-.product .sheet{padding:0}
-.preview{height:min(33dvh,300px);position:relative;background:radial-gradient(ellipse 26% 4% at 50% 83%,#10150024,transparent),linear-gradient(145deg,#f3f6ee,#e2e9dd)}
-.preview canvas{@apply size-full cursor-grab active:cursor-grabbing}
-.preview span{@apply pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 text-xs whitespace-nowrap text-stone-500}
-.preview canvas[data-static]+span{display:none}
-dialog.mode{display:none}
-dialog.mode[open]{display:block;height:auto;width:600px;padding:0}
-dialog.mode .modes button{color:var(--color-ink);background:#eaf0e7}
-dialog.mode .modes button[aria-pressed=true]{background:var(--color-lime)}
-.map{@apply grid grid-cols-2 items-center gap-3}
-.map svg{width:100%}
-.map rect,.map text{cursor:pointer}
-.invoice pre{animation:print-paper .42s ease-out}
-@keyframes print-paper{from{clip-path:inset(0 0 88%)}}
-@media (min-aspect-ratio:2/1){.facade{top:54%}.welcome{bottom:16px;padding:14px 18px}.modes button,.enter{height:63px}.modebar{margin-top:10px}}
-@media (max-aspect-ratio:6/5){
- .facade{width:160vw;height:90vw;top:0;translate:-50% 0}
- .outside{background:linear-gradient(#202d29 50%,#132019 100%)}
+@layer base {
+  body {
+    font:
+      500 15px "DM Sans Variable",
+      sans-serif;
+    background: #18241d;
+    color: white;
+    overflow: hidden;
+  }
+  button {
+    @apply flex items-center justify-center gap-2 cursor-pointer transition-colors font-semibold disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  button:focus-visible,
+  summary:focus-visible {
+    outline: 3px solid #449df7;
+    outline-offset: 3px;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  h2 {
+    @apply text-[25px] leading-tight font-bold tracking-tight;
+  }
+  p {
+    @apply my-2 text-sm text-stone-600;
+  }
+  small {
+    @apply text-[13px] font-medium;
+  }
+  input,
+  select {
+    accent-color: #128342;
+  }
+  label,
+  details {
+    @apply mt-3 block text-sm;
+  }
+  summary {
+    @apply cursor-pointer font-bold;
+  }
 }
-@media(max-aspect-ratio:4/5){
- .facade{top:10%;width:166vw;height:112vw}
- .outside{background:linear-gradient(#142824,#263958 21%,#493d30 61%,#101d17 87%)}
- .outside:after{background:linear-gradient(#101826 1%,transparent 28%,transparent 44%,#101d17 69%)}
+.glass {
+  @apply border border-white/25 bg-[#111b17]/80 shadow-xl backdrop-blur-xl;
 }
-@media(pointer:coarse),(max-width:760px){
- .joystick{@apply absolute bottom-[110px] left-6 grid size-24 touch-none place-items-center rounded-full border-2 border-white/50 bg-black/35}
- .joystick i{@apply block size-9 rounded-full bg-white/85}
+.split {
+  @apply flex items-center justify-between gap-2;
 }
-@media(max-width:760px),(max-height:510px){
- :root{--edge:13px}
- .hours{height:37px;font-size:11px;padding:0 12px;gap:7px}
- .utilities{gap:6px}.round{width:37px;height:37px}.round svg{width:18px}
- .utilities time{font-size:12px;margin-right:4px;gap:5px}
- .expand,.brand>svg,.find span,kbd{display:none}
- .welcome{padding:18px 14px 14px;border-radius:23px;bottom:20px}
- .welcome h2{font-size:17px}
- .welcome .split{flex-wrap:wrap}
- .list-link{font-size:12px}
- .modebar{display:grid;gap:13px;margin-top:16px}
- .modes{gap:5px}
- .modes button{font-size:11px;height:74px;border-radius:14px;line-height:1.1;padding:3px}
- .enter{height:50px;border-radius:14px}
- .brand{font-size:19px;gap:6px}.brand img{width:34px}
- .find{width:37px;height:37px;justify-content:center;padding:0;left:38%}
- .map-button{top:75px;padding:7px;border-radius:15px;gap:3px;font-size:10px}
- .mini{width:62px}
- .tools{top:75px;border-radius:18px;padding:3px}
- .tools button{width:45px;min-height:48px;font-size:10px}
- .tools svg{width:18px}
- .summary{padding:5px 5px 5px 15px;gap:12px}
- .summary .primary{height:39px;font-size:12px;padding:0 12px}
- .summary button:first-child{font-size:14px;gap:12px}
- .mode{height:51px;padding:0 12px;gap:3px;font-size:12px}
- .hint{bottom:64px;white-space:nowrap}
- .hint:has(svg:not(button svg)){display:none}
- dialog.billing,dialog.receipt,dialog.cart{margin:auto}
- .sheet{padding:20px 14px}
- .product-row{gap:5px;font-size:13px}
- .product-summary{gap:5px}
- .thumb{width:39px;height:39px}
- .skip{top:70px;padding:5px 12px;font-size:12px}
- .focus{bottom:36%;font-size:13px;width:max-content}
+.primary,
+.secondary {
+  @apply h-11 rounded-full px-5 text-sm font-bold transition hover:brightness-95;
 }
-@media(max-width:400px){
- .welcome h2{max-width:145px}
- .mode span{display:none}
- .find{left:36%}
- .utilities time svg{display:none}
- .quantity button{width:27px}
- .map{grid-template-columns:40% 1fr}
+.primary {
+  @apply bg-lime text-ink hover:bg-[#d7ff8a];
 }
-@media(max-height:510px){
- .welcome{bottom:9px;padding:10px 14px}
- .modebar{display:flex;gap:6px;margin-top:7px}
- .modes button,.enter{height:55px}
- .enter{padding:5px 10px}
- .joystick{bottom:78px;left:90px}
+.secondary {
+  @apply bg-[#e9eee6] text-ink;
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media print{
- main>*:not(dialog),.invoice button,.close,.invoice h2{display:none!important}
- main,body,dialog.receipt{position:static!important;height:auto!important;max-height:none!important;width:100%!important;overflow:visible!important;color:black!important}
- dialog::backdrop{background:white}
+.wide {
+  @apply h-12 w-full text-base;
+}
+.round {
+  @apply size-11 rounded-full hover:bg-emerald-900;
+}
+.round svg {
+  width: 20px;
+}
+.hud {
+  @apply pointer-events-none absolute inset-x-[var(--edge)] z-10 flex items-center justify-between;
+}
+.hud > * {
+  pointer-events: auto;
+}
+header {
+  top: clamp(16px, 3.2vh, 34px);
+}
+footer {
+  bottom: var(--edge);
+}
+.hours,
+.utilities,
+.brand,
+.find,
+.hint,
+.summary,
+.mode,
+.skip {
+  @apply flex items-center gap-3 rounded-full;
+}
+.hours {
+  @apply h-11 px-5 text-sm;
+}
+.hours i {
+  width: 9px;
+  height: 9px;
+  background: #c1fa66;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #baff731c;
+}
+.utilities time {
+  margin-right: 10px;
+  text-shadow: 0 1px 5px #111;
+}
+.loading {
+  @apply fixed inset-0 z-50 grid place-content-center justify-items-center gap-4 bg-[#102b21] text-3xl font-bold tracking-tight;
+}
+.loading progress {
+  @apply mt-2 h-1.5 w-56 accent-lime;
+}
+.outside,
+.outside:after,
+.building,
+.door-left,
+.door-right {
+  position: absolute;
+  inset: 0;
+}
+.outside {
+  background: #161c18;
+  overflow: hidden;
+}
+.outside:after {
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(#08140db0, transparent 21%, transparent 62%, #0a130e92 100%);
+}
+.facade {
+  width: max(105vw, 182dvh);
+  height: max(59.0625vw, 102.375dvh);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  transform-origin: 50% 60%;
+}
+.building,
+.door-left,
+.door-right {
+  background: url("/images/exterior.webp") center/100% 100%;
+}
+.building {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 0,
+    42.72% 47.3%,
+    42.72% 75.6%,
+    57.34% 75.6%,
+    57.34% 47.3%,
+    42.72% 47.3%
+  );
+}
+.door-left,
+.door-right {
+  inset: 47.25% auto 24.35% 42.65%;
+  width: 7.4%;
+  background-size: 1351.35% 352.11%;
+  background-position: 46.06% 66%;
+}
+.door-right {
+  left: 50%;
+  background-position: 54% 66%;
+}
+.skip {
+  @apply absolute top-[100px] right-[var(--edge)] px-4 py-2 text-sm;
+}
+.welcome {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  width: min(865px, 94vw);
+  bottom: clamp(18px, 4.5vh, 64px);
+  padding: 22px 25px 24px;
+  border-radius: 30px;
+  background: #101a15de;
+}
+.welcome h2 {
+  font-size: 21px;
+}
+.list-link {
+  @apply text-sm text-lime hover:underline;
+}
+.modebar {
+  @apply mt-5 flex gap-4;
+}
+.modes {
+  @apply grid flex-1 grid-cols-5 gap-2;
+}
+.modes button {
+  @apply h-20 flex-col gap-2 rounded-[17px] border border-white/15 bg-white/5 text-[13px] hover:bg-white/15;
+}
+.modes button[aria-pressed="true"] {
+  @apply border-lime bg-lime/15 text-lime;
+}
+.enter {
+  @apply h-20 rounded-[17px] px-6 text-base;
+}
+.brand {
+  @apply text-2xl font-extrabold tracking-tight drop-shadow-lg;
+}
+.brand > svg {
+  margin-left: -4px;
+}
+.find {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  width: clamp(240px, 30%, 420px);
+  height: 47px;
+  padding: 0 17px;
+  justify-content: start;
+  font-size: 14px;
+}
+kbd {
+  @apply ml-auto rounded border border-white/30 px-2;
+}
+.map-button {
+  @apply absolute top-28 left-[var(--edge)] flex-col rounded-3xl p-3 text-xs;
+}
+.mini {
+  width: 103px;
+}
+.tools {
+  @apply absolute top-28 right-[var(--edge)] flex-col gap-1 rounded-3xl p-1.5;
+}
+.tools button {
+  @apply min-h-16 w-[66px] flex-col gap-1 rounded-[18px] text-[12px] hover:bg-white/15;
+}
+.mode {
+  @apply h-14 px-5;
+}
+.mode svg:first-child,
+.tools svg {
+  color: var(--color-lime);
+}
+.hint {
+  @apply absolute left-1/2 -translate-x-1/2 px-4 py-2 text-xs;
+}
+.summary {
+  @apply gap-5 p-2 pl-5;
+}
+.summary button:first-child {
+  @apply gap-4 text-base font-bold;
+}
+.count {
+  position: relative;
+}
+.count b {
+  @apply absolute -top-2 -right-2 grid min-w-5 place-items-center rounded-full bg-lime p-0.5 text-[11px] text-ink;
+}
+.reticle {
+  @apply pointer-events-none absolute top-1/2 left-1/2 size-2 -translate-1/2 rounded-full border border-black/40 bg-white;
+}
+.focus {
+  @apply absolute bottom-[29%] left-1/2 max-w-[88vw] -translate-x-1/2 rounded-2xl bg-white p-2 pr-4 text-left text-ink shadow-lg;
+}
+.focus small,
+.product-summary small {
+  @apply block text-[12px] text-stone-500;
+}
+.joystick {
+  display: none;
+}
+.notice {
+  @apply sticky bottom-1 mx-auto w-fit rounded-full bg-ink px-5 py-3 text-center text-sm text-white shadow-xl;
+}
+main > .notice {
+  @apply pointer-events-none absolute bottom-auto top-24 left-1/2 -translate-x-1/2;
+}
+dialog {
+  @apply m-auto max-h-[92dvh] w-[480px] max-w-[94vw] overflow-auto overscroll-contain rounded-[26px] bg-[#fcfdfa] text-ink shadow-2xl outline-0;
+}
+dialog[open] {
+  animation: enter 0.2s ease-out;
+}
+dialog::backdrop {
+  background: #08130977;
+  backdrop-filter: blur(6px);
+}
+dialog.billing,
+dialog.receipt,
+dialog.cart {
+  margin-right: var(--edge);
+}
+dialog.billing::backdrop,
+dialog.receipt::backdrop {
+  background: #08130927;
+  backdrop-filter: none;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(11px);
+  }
+}
+.sheet {
+  @apply p-6;
+}
+.close {
+  @apply absolute top-4 right-4 z-10 size-9 bg-[#edf1e9] hover:bg-[#dce4d8];
+}
+.field {
+  @apply my-3 block h-11 w-full rounded-xl border border-stone-300 bg-white px-3 text-base outline-emerald-700;
+}
+.product-row {
+  @apply flex min-h-16 items-center gap-2 border-b border-stone-200 py-2 text-sm;
+}
+.product-summary {
+  @apply min-w-0 grow justify-start text-left hover:text-emerald-700;
+}
+.thumb {
+  @apply size-12 shrink-0 rounded-xl bg-[#eff1eb] bg-contain bg-center bg-no-repeat;
+}
+.small-button {
+  @apply size-9 shrink-0 rounded-full bg-stone-100 hover:bg-stone-200;
+}
+.small-button.add {
+  @apply bg-lime;
+}
+.quantity button {
+  @apply h-9 w-8 rounded-full hover:bg-stone-200;
+}
+.quantity b {
+  @apply min-w-5;
+}
+.product {
+  width: 400px;
+}
+.product .sheet {
+  padding: 0;
+}
+.preview {
+  height: min(33dvh, 300px);
+  position: relative;
+  background:
+    radial-gradient(ellipse 26% 4% at 50% 83%, #10150024, transparent),
+    linear-gradient(145deg, #f3f6ee, #e2e9dd);
+}
+.preview canvas {
+  @apply size-full cursor-grab active:cursor-grabbing;
+}
+.preview span {
+  @apply pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 text-xs whitespace-nowrap text-stone-500;
+}
+.preview canvas[data-static] + span {
+  display: none;
+}
+dialog.mode {
+  display: none;
+}
+dialog.mode[open] {
+  display: block;
+  height: auto;
+  width: 600px;
+  padding: 0;
+}
+dialog.mode .modes button {
+  color: var(--color-ink);
+  background: #eaf0e7;
+}
+dialog.mode .modes button[aria-pressed="true"] {
+  background: var(--color-lime);
+}
+.map {
+  @apply grid grid-cols-2 items-center gap-3;
+}
+.map svg {
+  width: 100%;
+}
+.map rect,
+.map text {
+  cursor: pointer;
+}
+.invoice pre {
+  animation: print-paper 0.42s ease-out;
+}
+@keyframes print-paper {
+  from {
+    clip-path: inset(0 0 88%);
+  }
+}
+@media (min-aspect-ratio: 2/1) {
+  .facade {
+    top: 54%;
+  }
+  .welcome {
+    bottom: 16px;
+    padding: 14px 18px;
+  }
+  .modes button,
+  .enter {
+    height: 63px;
+  }
+  .modebar {
+    margin-top: 10px;
+  }
+}
+@media (max-aspect-ratio: 6/5) {
+  .facade {
+    width: 108vw;
+    height: 112dvh;
+    top: 43%;
+    transform-origin: 50% 53%;
+  }
+  .building,
+  .door-left,
+  .door-right {
+    background-image: url("/images/exterior-portrait.webp");
+  }
+  .building {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      42.6% 48.3%,
+      42.6% 58.3%,
+      57.6% 58.3%,
+      57.6% 48.3%,
+      42.6% 48.3%
+    );
+  }
+  .door-left,
+  .door-right {
+    inset: 48.24% auto auto 42.56%;
+    width: 7.55%;
+    height: 10.1%;
+    background-size: 1324.5% 990.1%;
+    background-position: 46.04% 53.66%;
+  }
+  .door-right {
+    left: 50.05%;
+    background-position: 54.13% 53.66%;
+  }
+}
+.facade:before {
+  content: "";
+  position: absolute;
+  inset: 42% 36% 19%;
+  background: url("/images/produce.webp") center/cover;
+}
+@media (max-aspect-ratio: 6/5) {
+  .facade:before {
+    inset: 48% 35% 41%;
+  }
+}
+.brand {
+  filter: drop-shadow(0 1px 4px #10181088);
+}
+.hud:before {
+  content: "";
+  position: absolute;
+  top: -45px;
+  left: calc(0px - var(--edge));
+  height: 116px;
+  width: 100vw;
+  background: linear-gradient(#0f191982, transparent);
+  z-index: -1;
+}
+footer.hud:before {
+  display: none;
+}
+@media (max-width: 1000px) {
+  .map-button {
+    top: 83px;
+  }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .joystick {
+    @apply absolute bottom-[110px] left-6 grid size-24 touch-none place-items-center rounded-full border-2 border-white/50 bg-black/35;
+  }
+  .joystick i {
+    @apply block size-9 rounded-full bg-white/85;
+  }
+}
+@media (max-width: 760px), (max-height: 510px) {
+  :root {
+    --edge: 13px;
+  }
+  .hours {
+    height: 37px;
+    font-size: 11px;
+    padding: 0 12px;
+    gap: 7px;
+  }
+  .utilities {
+    gap: 6px;
+  }
+  .round {
+    width: 37px;
+    height: 37px;
+  }
+  .round svg {
+    width: 18px;
+  }
+  .utilities time {
+    font-size: 12px;
+    margin-right: 4px;
+    gap: 5px;
+  }
+  .expand,
+  .brand > svg,
+  .find span,
+  kbd {
+    display: none;
+  }
+  .welcome {
+    padding: 18px 14px 14px;
+    border-radius: 23px;
+    bottom: 20px;
+  }
+  .welcome h2 {
+    font-size: 17px;
+  }
+  .welcome .split {
+    flex-wrap: wrap;
+  }
+  .list-link {
+    font-size: 12px;
+  }
+  .modebar {
+    display: grid;
+    gap: 13px;
+    margin-top: 16px;
+  }
+  .modes {
+    gap: 5px;
+  }
+  .modes button {
+    font-size: 11px;
+    height: 74px;
+    border-radius: 14px;
+    line-height: 1.1;
+    padding: 3px;
+  }
+  .enter {
+    height: 50px;
+    border-radius: 14px;
+  }
+  .brand {
+    font-size: 19px;
+    gap: 6px;
+  }
+  .brand img {
+    width: 34px;
+  }
+  .find {
+    width: 37px;
+    height: 37px;
+    justify-content: center;
+    padding: 0;
+    left: 38%;
+  }
+  .map-button {
+    top: 75px;
+    padding: 7px;
+    border-radius: 15px;
+    gap: 3px;
+    font-size: 10px;
+  }
+  .mini {
+    width: 62px;
+  }
+  .tools {
+    top: 75px;
+    border-radius: 18px;
+    padding: 3px;
+  }
+  .tools button {
+    width: 45px;
+    min-height: 48px;
+    font-size: 10px;
+  }
+  .tools svg {
+    width: 18px;
+  }
+  .summary {
+    padding: 5px 5px 5px 15px;
+    gap: 12px;
+  }
+  .summary .primary {
+    height: 39px;
+    font-size: 12px;
+    padding: 0 12px;
+  }
+  .summary button:first-child {
+    font-size: 14px;
+    gap: 12px;
+  }
+  .mode {
+    height: 51px;
+    padding: 0 12px;
+    gap: 3px;
+    font-size: 12px;
+  }
+  .hint {
+    bottom: 64px;
+    white-space: nowrap;
+  }
+  .hint:has(svg:not(button svg)) {
+    display: none;
+  }
+  dialog.billing,
+  dialog.receipt,
+  dialog.cart {
+    margin: auto;
+  }
+  .sheet {
+    padding: 20px 14px;
+  }
+  .product-row {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .product-summary {
+    gap: 5px;
+  }
+  .thumb {
+    width: 39px;
+    height: 39px;
+  }
+  .skip {
+    top: 70px;
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+  .focus {
+    bottom: 36%;
+    font-size: 13px;
+    width: max-content;
+  }
+}
+@media (max-width: 400px) {
+  .welcome h2 {
+    max-width: 145px;
+  }
+  .mode span {
+    display: none;
+  }
+  .find {
+    left: 36%;
+  }
+  .utilities time svg {
+    display: none;
+  }
+  .quantity button {
+    width: 27px;
+  }
+  .map {
+    grid-template-columns: 40% 1fr;
+  }
+}
+@media (max-height: 510px) {
+  .welcome {
+    bottom: 9px;
+    padding: 10px 14px;
+  }
+  .modebar {
+    display: flex;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .modes button,
+  .enter {
+    height: 55px;
+  }
+  .enter {
+    padding: 5px 10px;
+  }
+  .joystick {
+    bottom: 78px;
+    left: 90px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media print {
+  main > *:not(dialog),
+  .invoice button,
+  .close,
+  .invoice h2 {
+    display: none !important;
+  }
+  main,
+  body,
+  dialog.receipt {
+    position: static !important;
+    height: auto !important;
+    max-height: none !important;
+    width: 100% !important;
+    overflow: visible !important;
+    color: black !important;
+  }
+  dialog::backdrop {
+    background: white;
+  }
 }

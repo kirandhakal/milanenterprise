@@ -1,5 +1,5 @@
 import { loadStore } from "@/lib/repository";
-export const dynamic="force-dynamic";
+export const dynamic = "force-dynamic";
 import Store from "@/features/Store/Store";
 
 export default async function Home() {

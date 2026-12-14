@@ -15,8 +15,7 @@ export function trolley(carrier: Carrier, environment: T.Texture) {
   });
   const green = new T.MeshStandardMaterial({ color: 0x087343, roughness: 0.32 });
   const groups = new Map<T.Material, T.BufferGeometry[]>();
-  const point = (x: number, y: number, z: number) =>
-    new T.Vector3(x * (1 + y * 0.13 + z * 0.056), y, z);
+  const point = (x: number, y: number, z: number) => new T.Vector3(x * (1 + y * 0.13 + z * 0.056), y, z);
   function rod(a: T.Vector3, b: T.Vector3, r = 0.009, material: T.Material = basket ? green : steel) {
     const direction = b.clone().sub(a);
     const g = new T.CylinderGeometry(r, r, direction.length(), r > 0.02 ? 24 : 8);
@@ -62,15 +61,23 @@ export function trolley(carrier: Carrier, environment: T.Texture) {
   if (basket) rod(point(-1, 0.4, 0.89), point(1, 0.4, 0.89), 0.06, steel);
   rod(point(-1.04, 0, front), point(1.04, 0, front), basket ? 0.069 : 0.089, green);
   rod(point(-1, -0.24, front), point(1, -0.24, front), 0.022);
-  if(!basket){
-    for(const side of [-1,1]) for(const end of [-1,1]){
-      const z=end===1?.89:-1.18;
-      rod(point(side,-.75,z),point(side,-1.82,z),.04,steel);
-      rod(point(side,-1.7,.89),point(side,-1.7,-1.18),.038,steel);
-      const pivot=new T.Group();pivot.position.copy(point(side,-1.93,z));pivot.name=end===1?"wheel":"steer";
-      const tire=new T.Mesh(new T.TorusGeometry(.14,.049,8,18),new T.MeshStandardMaterial({color:0x272b2b}));
-      tire.rotation.y=1.57;pivot.add(tire);frame.add(pivot);
-    }
+  if (!basket) {
+    for (const side of [-1, 1])
+      for (const end of [-1, 1]) {
+        const z = end === 1 ? 0.89 : -1.18;
+        rod(point(side, -0.75, z), point(side, -1.82, z), 0.04, steel);
+        rod(point(side, -1.7, 0.89), point(side, -1.7, -1.18), 0.038, steel);
+        const pivot = new T.Group();
+        pivot.position.copy(point(side, -1.93, z));
+        pivot.name = end === 1 ? "wheel" : "steer";
+        const tire = new T.Mesh(
+          new T.TorusGeometry(0.14, 0.049, 8, 18),
+          new T.MeshStandardMaterial({ color: 0x272b2b }),
+        );
+        tire.rotation.y = 1.57;
+        pivot.add(tire);
+        frame.add(pivot);
+      }
   }
   for (const [material, geometries] of groups)
     frame.add(new T.Mesh(mergeGeometries(geometries), material));
