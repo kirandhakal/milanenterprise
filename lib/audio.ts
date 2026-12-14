@@ -30,6 +30,21 @@ export function soundscape() {
   }
   return {
     play,
+    rustle(settings: Options, seconds: number) {
+      if (!context || !settings.volume) return;
+      const buffer = context.createBuffer(
+        1,
+        Math.floor(context.sampleRate * seconds),
+        context.sampleRate,
+      );
+      const pcm = buffer.getChannelData(0);
+      for (let i = 0; i < pcm.length; i++)
+        pcm[i] = (Math.random() - 0.5) * Math.sin(i * 0.002) * 0.09 * settings.volume * settings.effects;
+      const src = context.createBufferSource();
+      src.buffer = buffer;
+      src.connect(context.destination);
+      src.start();
+    },
     ambient(settings: Options, now: number, dx: number, dist: number) {
       if (now < last + 0.62) return;
       last = now;

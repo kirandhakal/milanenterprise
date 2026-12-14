@@ -110,7 +110,7 @@ export function carrierView(data: StoreData, env: T.Texture) {
     renderer.clearDepth();
     renderer.setViewport(
       (w - size) / 2 + (basket.visible ? w * 0.09 : 0) - turn * size * 0.13,
-      (mobile ? 86 : 54) - size * 0.094 + 8 * bob,
+      (mobile ? 46 : 0) - size * 0.069 + 8 * bob,
       size,
       size / 2.32,
     );

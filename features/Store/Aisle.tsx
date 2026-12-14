@@ -45,12 +45,12 @@ const physics = R.init();
 const constrain = T.MathUtils.clamp;
 const wrap = (n: number) => Math.atan2(Math.sin(n), Math.cos(n));
 
-function createScene(el: HTMLCanvasElement, env: T.Texture, get: () => Props) {
+function createScene(el: HTMLCanvasElement, env: T.Texture, get: () => Props, software: boolean) {
   const { data, view, audio } = get(),
     l = data.layout;
   const renderer = new T.WebGLRenderer({
     canvas: el,
-    antialias: true,
+    antialias: !software,
     alpha: true,
     powerPreference: "high-performance",
   });
@@ -62,10 +62,6 @@ function createScene(el: HTMLCanvasElement, env: T.Texture, get: () => Props) {
   scene.background = new T.Color("#e7e6dc");
   scene.fog = new T.FogExp2("#faf6eb", 0.014);
   scene.add(camera);
-  const gl = renderer.getContext();
-  const extension = gl.getExtension("WEBGL_debug_renderer_info");
-  const software =
-    !!extension && /swiftshader|llvmpipe/i.test(gl.getParameter(extension.UNMASKED_RENDERER_WEBGL));
   const world = interior(scene, data, env, software);
   const carrier = carrierView(data, env);
   const parkedCart = trolley("Trolley", env);
@@ -385,7 +381,8 @@ function createScene(el: HTMLCanvasElement, env: T.Texture, get: () => Props) {
       start = now;
       frames = 0;
     }
-    if (state.cart !== currentCart) {
+    const dropped = state.cart !== currentCart;
+    if (dropped) {
       currentCart = state.cart;
       carrier.fill(currentCart);
       weight = summary(data, currentCart).kg;
@@ -393,10 +390,11 @@ function createScene(el: HTMLCanvasElement, env: T.Texture, get: () => Props) {
     if (held && !state.paused && !gsap.isTweening(held.position)) {
       const item = held;
       held = undefined;
+      const to = dropped ? camera.localToWorld(new T.Vector3(0, -0.55, -0.9)) : pickedFrom!;
       gsap.to(item.position, {
-        x: pickedFrom!.x,
-        y: pickedFrom!.y,
-        z: pickedFrom!.z,
+        x: to.x,
+        y: to.y,
+        z: to.z,
         duration: opts.reduced ? 0 : 0.24,
         onComplete: () => {
           scene.remove(item);
@@ -410,7 +408,10 @@ function createScene(el: HTMLCanvasElement, env: T.Texture, get: () => Props) {
       position[0] = x;
       position[1] = z - 2.14;
       yaw = aim = Math.PI;
-      pitch = tilt = -0.31;
+      pitch = tilt = -0.23;
+      const w = el.clientWidth,
+        h = el.clientHeight;
+      camera.setViewOffset(w, h, w > 760 ? Math.min(235, w * 0.19) : 0, 0, w, h);
       const c = world.counters[state.counter];
       c.stripe.position.z = z - 1.2 + ((totalTime * 3) % 2.4);
       c.bag.visible = c.paper.visible = state.complete;
@@ -420,6 +421,7 @@ function createScene(el: HTMLCanvasElement, env: T.Texture, get: () => Props) {
       wasBilling = true;
     } else {
       if (wasBilling) {
+        camera.clearViewOffset();
         if (parcel) parcel.visible = false;
         wasBilling = false;
       }
@@ -600,7 +602,13 @@ export default function Aisle(props: Props) {
       cleanup: (() => void) | undefined;
     const el = canvas.current!;
     async function start() {
-      if (!el.getContext("webgl2", { antialias: true, alpha: true })) return latest.current.ready(false);
+      const probe = document.createElement("canvas").getContext("webgl2");
+      if (!probe) return latest.current.ready(false);
+      const extension = probe.getExtension("WEBGL_debug_renderer_info");
+      const software =
+        !!extension &&
+        /swiftshader|llvmpipe/i.test(probe.getParameter(extension.UNMASKED_RENDERER_WEBGL));
+      probe.getExtension("WEBGL_lose_context")?.loseContext();
       await physics;
       if (!active) return;
       latest.current.progress(2);
@@ -618,7 +626,7 @@ export default function Aisle(props: Props) {
         env.dispose();
         return;
       }
-      cleanup = createScene(el, env, () => latest.current);
+      cleanup = createScene(el, env, () => latest.current, software);
       latest.current.ready(true);
     }
     start().catch((err) => {

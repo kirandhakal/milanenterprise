@@ -417,19 +417,31 @@ export function interior(scene: T.Scene, data: StoreData, environment: T.Texture
     const stripe = box(scene, "#636c67", 0.75, 0.01, 0.03, x - 0.15, 0.985, z);
     block("#191f20", 0.52, 0.06, 0.45, x - 0.15, 1, z + 0.42);
     block("laser", 0.45, 0.015, 0.032, x - 0.15, 1.04, z + 0.42);
-    block(charcoal, 0.09, 0.66, 0.09, x + 0.44, 1.23, z + 0.42);
-    block(charcoal, 0.84, 0.46, 0.08, x + 0.44, 1.65, z + 0.42);
-    const screen = sign("Welcome", green, x + 0.44, 1.65, z + 0.37, 0.81, 0.41, Math.PI);
+    block(charcoal, 0.09, 0.45, 0.09, x + 0.44, 1.17, z + 0.42);
+    block(charcoal, 0.68, 0.29, 0.08, x + 0.44, 1.43, z + 0.42);
+    const screen = sign("Welcome", green, x + 0.44, 1.43, z + 0.37, 0.65, 0.257, Math.PI);
     block(steel, 0.5, 0.18, 0.36, x + 0.37, 1.04, z - 0.09);
     block(charcoal, 0.48, 0.18, 0.35, x + 0.38, 1.04, z - 0.13);
     const paper = box(scene, ivory, 0.23, 0.31, 0.01, x + 0.37, 1.11, z - 0.14);
     paper.visible = false;
     const bag = box(scene, "#b78d56", 0.48, 0.55, 0.41, x - 0.14, 1.28, z + 0.99);
+    for (const z of [-0.39, 0.39]) {
+      const handle = new T.Mesh(
+        new T.TorusGeometry(0.21, 0.024, 6, 24),
+        new T.MeshStandardMaterial({ color: wood }),
+      );
+      handle.position.set(0, 0.5, z);
+      bag.add(handle);
+    }
+    const mark = board("Milan", green, 0.83, 0.34);
+    mark.position.set(0, 0, -0.51);
+    mark.rotation.y = Math.PI;
+    bag.add(mark);
     bag.visible = false;
     sign("0" + (i + 1) + "   Checkout", green, x, 2.73, z, 2, 0.48, Math.PI);
     sign("Open", "#208857", x, 2.32, z, 0.65, 0.24, Math.PI);
     const npc = person(green);
-    place(npc.group, x + 0.86, 0, z + 0.48, -1.83);
+    place(npc.group, x + 1.02, 0, z + 0.63, -2.44);
     return { screen, bag, paper, stripe, belt, npc };
   });
   for (const [color, matrices] of blocks) {

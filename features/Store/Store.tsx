@@ -258,6 +258,7 @@ export default function Store({ data }: { data: StoreData }) {
     setCart(next);
     save("cart", next);
     audio.play(options, p.geometry === "bottle" ? 950 : 610);
+    if (p.geometry === "pouch" || p.geometry === "sack") audio.rustle(options, 0.16);
     if (panel === "product") {
       close();
       setFocus(null);
@@ -368,6 +369,7 @@ export default function Store({ data }: { data: StoreData }) {
     setCart({});
     save("cart", {});
     audio.play(options, 1047, 0.44);
+    audio.rustle(options, 0.45);
     audio.play(options, method === "Cash" ? 146 : 700, 0.22, 0, 0.12, false, "triangle");
   }
   useEffect(() => {
