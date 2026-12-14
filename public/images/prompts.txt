@@ -1,0 +1,22 @@
+Built-in image generation
+
+produce.webp
+Use case: photorealistic-natural. Create an ultra photoreal wide 16:9 2048x1152 full bleed photograph, a first person view standing right in a gorgeous, bountiful modern upscale supermarket fruit and vegetable produce department. Perfect symmetrical one point perspective centered on a straight, open, medium width aisle with polished light grey concrete floor. Eye level, rectilinear 22mm wide angle lens, vanishing point dead center. Either side EXTREMELY close foreground and midground low tiered angled wood stands in black metal with wooden crate bins OVERFLOWING with distinctly separated piles of vivid large fresh fruit, bright red apples very prominent on left, oranges and yellow bananas further along left. Large piles of round glossy green apples and dark striped watermelons on the right and green leafy vegetables. The heaps of fruit fill both sides of lower half, coming right up to the lens on lower corners. Behind them on both outer walls fully stocked chilled vegetable display shelves. Overhead hanging in the upper center at y 24%, one big realistic rectangular dark forest-green wayfinding sign hanging from ceiling on two thin black rods, white handdrawn outline icon of a pair of leaves followed by bold perfectly spelled white sans-serif text "Fresh Produce". Stylish warm oak slatted ceiling features, black industrial trusses, bright warm LED strips running into distance and big black pendant lights, lush hanging greenery. Far background you can see the rest of a large airy grocery store with other aisles and backlit shelving. Inviting sunlit warm atmosphere, vibrant saturated natural colors, bright commercial supermarket photography, crisp fine detail. Empty of people, NO shopping cart, no basket in aisle, no hands, no overlay or UI, no watermark. No other legible signs or labels.
+
+Each remaining image references produce. Its prompt combines this paragraph with the matching entry below.
+
+Use case: photorealistic-natural. Create a 16:9 landscape photograph of a different department inside this same supermarket for a first person shopping simulator. Same composition and perspective, same flooring and ceiling design, camera position right between the two displays. Replace ALL produce, no fruits or vegetables. Keep same position and style of the hanging dark green sign with bold white sans-serif text but change its content. The new department and sign text is 
+bakery.webp
+"Bakery" with a minimalist white wheat icon. Aisle of fresh baked goods, warm wood displays of beautiful golden croissants, baguettes, sourdough breads and loaves on left, muffins, doughnuts and cakes on right, artisanal bakery in background.
+
+dairy.webp
+"Dairy" with a minimalist white milk bottle icon. Aisle of well-stocked, chilled open refrigerated dairy display shelves. Milk bottles, blue and white milk cartons and tubs of yogurt left. Stacks of yellow cheese blocks, butter on right.
+
+drinks.webp
+"Beverages" with a minimalist white drink cup icon. Shelves with rows of bottled orange juices, water, apple juices left, soda and soft drink cans including red cola, green lemon soda and orange soda on right.
+
+snacks.webp
+"Snacks" with minimalist white cookie icon. Both sides neatly stocked shelves of colorful packaged snacks, potato chips bags, popcorn on left, boxes and packages of biscuits, chocolate, cookies, nuts on right.
+
+checkout.webp
+"Checkout" with minimalist white shopping basket icon. We are right in front of a modern supermarket billing counter with black conveyor belt in foreground and point of sale machine and scanner in middle right, registers, some small snacks on racks, exit windows behind. No people.
