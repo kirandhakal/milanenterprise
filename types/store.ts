@@ -4,6 +4,7 @@ export type Product = {
   name: string;
   price: number;
   unit: string;
+  portrait?: number[];
   x: number;
   y: number;
   color: string;

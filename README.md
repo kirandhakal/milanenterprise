@@ -7,7 +7,7 @@ Click a + to inspect a product. Drag the product to rotate it, then add it to th
 
 ## Store data
 
-Edit `data/store/products.json` and rebuild. A price is in whole Nepalese rupees per listed unit. The x and y coordinates are percentages from the image's top left. Keep IDs stable since the browser cart and 3D models use them. The clock uses Asia/Kathmandu. Checkout is a local simulation with no server orders or payments.
+Edit `data/store/products.json` and rebuild. A price is in whole Nepalese rupees per listed unit. The x and y coordinates are percentages from the image’s top left. The portrait array gives the same coordinates for taller screens. Keep IDs stable since the browser cart and 3D models use them. The clock uses Asia/Kathmandu. Checkout is a local simulation with no server orders or payments.
 
 These are sample retail prices from Nepal. The packaging is illustrative. Comparable sizes and multipacks are priced proportionally.
 

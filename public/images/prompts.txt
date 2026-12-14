@@ -20,3 +20,7 @@ snacks.webp
 
 checkout.webp
 "Checkout" with minimalist white shopping basket icon. We are right in front of a modern supermarket billing counter with black conveyor belt in foreground and point of sale machine and scanner in middle right, registers, some small snacks on racks, exit windows behind. No people.
+
+Each *-portrait.webp uses the matching landscape image and the following prompt.
+
+Use case: photorealistic-natural. Recompose this reference image as a NEW VERTICAL portrait 9:16 phone wallpaper photo for a shopping simulator, 1024x1824. Keep this exact supermarket department, hanging sign text and products on same sides of aisle. Natural undistorted camera perspective. Portrait framing with tall ceiling visible at top, full green hanging sign centered and legible in upper quarter, shelving starting in middle, and products coming up close to the camera, filling both bottom corners. Clear floor visible in center, same one point perspective. Preserve the product groups on each side, with the closest items on left and right each reaching about 75 percent down the image, and the next closest at 60 percent. No cart, no people, no UI.
