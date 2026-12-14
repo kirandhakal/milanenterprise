@@ -1,9 +1,11 @@
+import { loadStore } from "@/lib/repository";
+export const dynamic="force-dynamic";
 import Store from "@/features/Store/Store";
 
-export default function Home() {
+export default async function Home() {
   return (
     <main className="relative isolate h-dvh overflow-hidden">
-      <Store />
+      <Store data={await loadStore()} />
     </main>
   );
 }

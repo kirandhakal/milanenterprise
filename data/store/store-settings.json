@@ -1,0 +1,11 @@
+{
+  "currency": "NPR",
+  "timeZone": "Asia/Kathmandu",
+  "opens": "07:00",
+  "closes": "22:00",
+  "basket": {
+    "capacity": 15,
+    "kg": 12
+  },
+  "customers": 5
+}

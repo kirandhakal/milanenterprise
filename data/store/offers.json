@@ -1,0 +1,16 @@
+[
+  {"productId":"apple","originalPrice":225},
+  {"productId":"croissant","originalPrice":40},
+  {"productId":"juice","originalPrice":325},
+  {"productId":"milk","originalPrice":135},
+  {"productId":"basmati-rice","originalPrice":1405},
+  {"productId":"chips","originalPrice":70},
+  {"productId":"vanilla-ice-cream","originalPrice":225},
+  {"productId":"repair-shampoo","originalPrice":875},
+  {"productId":"liquid-detergent","originalPrice":2048},
+  {"productId":"usb-charger","originalPrice":1065},
+  {"productId":"ruled-notebook","originalPrice":125},
+  {"productId":"dinner-plate","originalPrice":300},
+  {"productId":"cotton-t-shirt","originalPrice":620},
+  {"productId":"baby-diapers","originalPrice":1110}
+]

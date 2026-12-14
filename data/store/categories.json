@@ -1,0 +1,16 @@
+[
+  {"id":"produce","name":"Fresh Produce"},
+  {"id":"bakery","name":"Bakery"},
+  {"id":"drinks","name":"Beverages"},
+  {"id":"dairy","name":"Dairy"},
+  {"id":"grocery","name":"Grocery"},
+  {"id":"snacks","name":"Snacks"},
+  {"id":"frozen","name":"Frozen Food"},
+  {"id":"personal","name":"Personal Care"},
+  {"id":"household","name":"Household"},
+  {"id":"electronics","name":"Electronics"},
+  {"id":"stationery","name":"Stationery"},
+  {"id":"kitchen","name":"Kitchenware"},
+  {"id":"clothing","name":"Clothing"},
+  {"id":"baby","name":"Baby Care"}
+]

@@ -1,0 +1,16 @@
+[
+  {"id":"produce","name":"Fresh Produce","color":"#29844d"},
+  {"id":"bakery","name":"Bakery","color":"#a45928"},
+  {"id":"drinks","name":"Beverages","color":"#087388"},
+  {"id":"dairy","name":"Dairy","color":"#3566a1"},
+  {"id":"grocery","name":"Grocery","color":"#8e6021"},
+  {"id":"snacks","name":"Snacks","color":"#b94724"},
+  {"id":"frozen","name":"Frozen Food","color":"#186ab1"},
+  {"id":"personal","name":"Personal Care","color":"#955288"},
+  {"id":"household","name":"Household","color":"#027371"},
+  {"id":"electronics","name":"Electronics","color":"#394964"},
+  {"id":"stationery","name":"Stationery","color":"#ce5832"},
+  {"id":"kitchen","name":"Kitchenware","color":"#197978"},
+  {"id":"clothing","name":"Clothing","color":"#65446b"},
+  {"id":"baby","name":"Baby Care","color":"#b5547c"}
+]
