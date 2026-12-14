@@ -10,6 +10,8 @@ export default function Viewer({ product }: { product: Product }) {
   useEffect(() => {
     const el = canvas.current!;
     if (!el.getContext("webgl2", { alpha: true, antialias: true })) {
+      el.dataset.static = "true";
+      el.setAttribute("aria-label",product.name + " shelf view");
       el.style.background =
         "url(" + aisleImage(product.department) + ") " + product.x + "% " + product.y + "% / 450% auto";
       return;

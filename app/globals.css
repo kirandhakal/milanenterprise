@@ -652,3 +652,9 @@ button.row:hover {
     top: calc((100dvh - 135px) * 0.68);
   }
 }
+.preview canvas[data-static] {
+  cursor: default;
+}
+.preview canvas[data-static] + span {
+  display: none;
+}
