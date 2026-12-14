@@ -1,7 +1,7 @@
 import * as T from "three";
 import {model} from "@/features/Store/models";
 import {money} from "@/lib/store";
-import type {Product,StoreData,Point} from "@/types/store";
+import type {StoreData} from "@/types/store";
 
 function canvas(w:number,h:number){
  const el=document.createElement("canvas");el.width=w;el.height=h;
@@ -41,7 +41,7 @@ function person(color:string){
  return {group,legs,arms};
 }
 
-export function interior(scene:T.Scene,data:StoreData,environment:T.Texture){
+export function interior(scene:T.Scene,data:StoreData,environment:T.Texture,fast:boolean){
  const {layout:l,catalog,departments}=data;
  const W=l.width,L=l.length,H=l.height;
  const wood="#b47b4a",charcoal="#293231",ivory="#efece1",steel="#aeb8bb",green="#0b5e40";
@@ -57,7 +57,9 @@ export function interior(scene:T.Scene,data:StoreData,environment:T.Texture){
    const obj=board(text,color,w,h,ink);place(obj,x,y,z,angle);return obj;
  }
  const {ctx,map}=canvas(512,512);
- ctx.fillStyle="#d2d1c8";ctx.fillRect(0,0,512,512);
+ const finish=ctx.createLinearGradient(0,0,512,0);
+ finish.addColorStop(0,'#dfded4');finish.addColorStop(.35,'#cbc9c0');finish.addColorStop(.62,'#c0bfb8');finish.addColorStop(1,'#dfded4');
+ ctx.fillStyle=finish;ctx.fillRect(0,0,512,512);
  for(let i=0;i<14000;i++){
  ctx.fillStyle=i%2?"#82786525":"#ffffff65";ctx.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*3,2)}
  ctx.strokeStyle="#928f89";ctx.lineWidth=3;ctx.strokeRect(0,0,512,512);
@@ -114,7 +116,7 @@ export function interior(scene:T.Scene,data:StoreData,environment:T.Texture){
    const shade=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:glow.map,transparent:true,depthWrite:false}));
    shade.rotation.x=-Math.PI/2;shade.position.set(x,.012,z);scene.add(shade);
  }
- const fridges:T.Group[]=[],posters:T.Mesh[]=[],pickables:T.InstancedMesh[]=[],labels:T.Object3D[]=[],racks:T.Group[]=[];
+ const far:T.Group[]=[],fridges:T.Group[]=[],posters:T.Mesh[]=[],pickables:T.InstancedMesh[]=[],labels:T.Object3D[]=[],racks:T.Group[]=[];
  const glass=new T.MeshPhysicalMaterial({color:'#b6e6fb',transparent:true,opacity:.13,depthWrite:false,roughness:.07,metalness:.16});
  for(const s of data.shelves){
    const {width:w,depth:d,height:h,x,z}=s;
@@ -139,21 +141,46 @@ export function interior(scene:T.Scene,data:StoreData,environment:T.Texture){
      const front=sign(dept.name,dept.color,edge+face*.012,h+.09,z,1.38,.17,face*Math.PI/2);
      labels.push(front);
    }
-   const endSign=sign(dept.name,dept.color,x,h*.72,z+d/2+.006,w*.97,.32);
+   const products=catalog.filter(p=>p.shelf.id===s.id);
+   const endSign=sign(dept.name,dept.color,x,h*.82,z+d/2+.006,w*.97,.32);
+   const poster=canvas(240,240);
+   const background=poster.ctx.createLinearGradient(0,0,240,240);
+   background.addColorStop(0,'#fffbe6');background.addColorStop(1,'#d8dbb4');poster.ctx.fillStyle=background;poster.ctx.fillRect(0,0,240,240);
+   const print=new T.Mesh(new T.PlaneGeometry(w*.89,h*.48),new T.MeshBasicMaterial({map:poster.map}));
+   place(print,x,h*.4,z+d/2+.008);
+   if(products[0]){
+     const photo=new Image();
+     photo.onload=()=>{poster.ctx.drawImage(photo,12,3,216,216);poster.map.needsUpdate=true};
+     photo.src='/images/products/'+products[0].id+'.webp';
+   }
    const promo=catalog.find(p=>p.shelf.id===s.id&&p.price<p.original);
    if(promo){
-      const ad=sign("Save "+money(promo.original-promo.price,data.settings.currency),"#ffcf52",x,h*.43,z+d/2+.018,w*.92,.3,0,"#191f19");
+      const ad=sign("Save "+money(promo.original-promo.price,data.settings.currency),"#ffcf52",x,h*.17,z+d/2+.018,w*.85,.22,0,"#191f19");
       posters.push(ad);ad.userData.endSign=endSign;
    }
    const rack=new T.Group();place(rack,x,0,z);racks.push(rack);
-   const products=catalog.filter(p=>p.shelf.id===s.id);
+   const proxy=new T.Group();place(proxy,x,0,z);far.push(proxy);
+   const sheet=canvas(512,512);sheet.ctx.fillStyle="#393631";sheet.ctx.fillRect(0,0,512,512);
+   for(const f of [-1,1]){
+     const backdrop=new T.Mesh(new T.PlaneGeometry(d-.08,h-.18),new T.MeshBasicMaterial({map:sheet.map}));
+     backdrop.rotation.y=f*Math.PI/2;backdrop.position.set(f*(w/2-.1),h/2+.09,0);proxy.add(backdrop);
+   }
    for(const p of products){
      const {row,displayQuantity,column}=p.placement;
      const lineup=products.filter(v=>v.placement.row===row).sort((a,b)=>a.placement.column-b.placement.column);
      const span=d/lineup.length,offset=-d/2+span*(lineup.indexOf(p)+.5);
      const spacing=span/displayQuantity;
      const base=.18+row*(h-.18)/4;
-     const size=Math.min((h-.18)/4-.06,spacing*.98);
+     const size=Math.min((h-.18)/4-.047,spacing*(p.geometry==="fruit"?1:1.24));
+     const image=new Image();
+     image.onload=()=>{
+       const spanPx=512/lineup.length,dx=spanPx/displayQuantity;
+       for(let i=0;i<displayQuantity;i++){
+         sheet.ctx.drawImage(image,lineup.indexOf(p)*spanPx+i*dx,128*(3-row)+6,dx,115);
+       }
+       sheet.map.needsUpdate=true;
+     };
+     image.src="/images/products/"+p.id+".webp";
      const item=model(p,true);
      item.scale.multiplyScalar(size*.5);
      item.updateMatrixWorld(true);
@@ -190,6 +217,8 @@ export function interior(scene:T.Scene,data:StoreData,environment:T.Texture){
  const [sx,sz]=l.service;block(wood,2.4,1.04,1.25,sx,.52,sz);sign("Customer service",green,sx,1.5,sz-.65,2.37,.55,Math.PI);
  const people=Array.from({length:data.settings.customers},(_,i)=>{
    const npc=person(['#457da1','#ad635f','#537260','#d29841','#70577e'][i%5]);
+   const contact=new T.Mesh(new T.PlaneGeometry(.96,.79),new T.MeshBasicMaterial({map:glow.map,transparent:true,depthWrite:false}));
+   contact.rotation.x=-Math.PI/2;contact.position.y=.015;npc.group.add(contact);
    scene.add(npc.group);return npc;
  });
  const counters=l.counters.map(([x,z],i)=>{
@@ -215,10 +244,19 @@ export function interior(scene:T.Scene,data:StoreData,environment:T.Texture){
    const mat=color==="light"||color==="laser"?new T.MeshBasicMaterial({color:color==="light"?"#fffcea":"#ff2323",toneMapped:false}):new T.MeshStandardMaterial({color,roughness:color===steel?.24:.72,metalness:color===steel?.5:0});
    const mesh=new T.InstancedMesh(cube,mat,matrices.length);matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));scene.add(mesh);
  }
- scene.environment=environment;scene.environmentIntensity=.35;
+ if(!fast){scene.environment=environment;scene.environmentIntensity=.32}
+ else {
+   const simple=new Map<T.Material,T.Material>();
+   scene.traverse(obj=>{
+     if(!(obj instanceof T.Mesh)||!(obj.material instanceof T.MeshStandardMaterial))return;
+     const m=obj.material;
+     if(!simple.has(m))simple.set(m,new T.MeshLambertMaterial({color:m.color,map:m.map,transparent:m.transparent,opacity:m.opacity,depthWrite:m.depthWrite}));
+     obj.material=simple.get(m)!;
+   });
+ }
  const day=new T.HemisphereLight(0xfffcf1,0xe1d3bc,1.56);
  scene.add(day);
  const key=new T.DirectionalLight(0xfff4df,1.35);key.position.set(-3,8,4);scene.add(key);
  const fill=new T.DirectionalLight(0xddefff,.7);fill.position.set(4,2,-4);scene.add(fill);
- return {fridges,gates,posters,counters,day,pickables,labels,racks,people};
+ return {far,fridges,gates,posters,counters,day,pickables,labels,racks,people};
 }

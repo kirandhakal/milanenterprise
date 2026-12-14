@@ -29,7 +29,10 @@ function createScene(el:HTMLCanvasElement,env:T.Texture,get:()=>Props){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(67,1,.035,65);
  scene.background=new T.Color("#e7e6dc");scene.fog=new T.FogExp2("#faf6eb",.014);
  scene.add(camera);
- const world=interior(scene,data,env);
+ const gl=renderer.getContext();
+ const extension=gl.getExtension('WEBGL_debug_renderer_info');
+ const software=!!extension&&/swiftshader|llvmpipe/i.test(gl.getParameter(extension.UNMASKED_RENDERER_WEBGL));
+ const world=interior(scene,data,env,software);
  const carrier=carrierView(data,env);
  const parkedCart=trolley("Trolley",env);
  parkedCart.visible=false;parkedCart.scale.set(.33,.46,.45);scene.add(parkedCart);
@@ -48,7 +51,7 @@ function createScene(el:HTMLCanvasElement,env:T.Texture,get:()=>Props){
  let guided:Product|undefined,highlight:Product|null=null,held:T.Group|undefined,parcel:T.Group|undefined;
  let wasBilling=false,travel=0,gesture:number|undefined,hit=false,px=0,py=0,walked=0;
  let quality="",ratio=1,frames=0,start=performance.now();
- const stepSettings={Low:.62,Medium:1,High:1.35,Ultra:2,Automatic:1.25};
+ const stepSettings={Low:.62,Medium:1,High:1.35,Ultra:2,Automatic:software?.66:1.25};
  function resize(){
    const w=el.clientWidth,h=el.clientHeight;
    renderer.setPixelRatio(Math.min(devicePixelRatio,ratio));renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?82:67;camera.updateProjectionMatrix();
@@ -126,6 +129,7 @@ function createScene(el:HTMLCanvasElement,env:T.Texture,get:()=>Props){
    get().arrive(dest);
  }
  function guide(dest:Destination,instant=false){
+    gsap.killTweensOf(position);
     stop();blur();
     const goal:Point=typeof dest==="object"?approach(dest.shelf):typeof dest==="number"?[l.counters[dest][0],l.counters[dest][1]-2.15]:dest==="park"?parked||position:l.exit;
     if(instant||get().options.reduced){position.splice(0,2,...goal);finish(dest);yaw=aim;pitch=tilt;return;}
@@ -154,17 +158,17 @@ function createScene(el:HTMLCanvasElement,env:T.Texture,get:()=>Props){
    }
  };
  const npcs=world.people.map((npc,i)=>{
-   const s=data.shelves[(i*5+2)%data.shelves.length],pt=approach(s);
+   const s=data.shelves[(i*5+8)%data.shelves.length],pt=approach(s);
    npc.group.position.set(pt[0],0,pt[1]);
    return {pt,wait:i*.7,index:i*5,path:[] as Point[],...npc};
  });
  const cold=data.shelves.filter(s=>s.style==='fridge');
- let prev=performance.now(),idle=0;
+ let prev=performance.now();
  function animate(now:number){
    const state=get(),opts=state.options;
-   if(!state.inside)return;
-   const dt=Math.min(.06,(now-prev)/1000);prev=now;
-   if(state.paused&&!state.billing&&!held){blur();return}
+   if(!state.inside){prev=now;start=now;frames=0;return;}
+   const dt=Math.min(.1,(now-prev)/1000);prev=now;
+   if(state.paused&&!state.billing){blur();start=now;frames=0;return}
    totalTime+=dt;
    if(quality!==opts.quality){
      quality=opts.quality;ratio=stepSettings[quality as keyof typeof stepSettings];resize();start=now;frames=0;
@@ -223,7 +227,10 @@ function createScene(el:HTMLCanvasElement,env:T.Texture,get:()=>Props){
    camera.position.set(position[0],1.6+bob*.027,position[1]);
    camera.rotation.set(pitch,yaw,0,"YXZ");camera.updateMatrixWorld();
    world.day.intensity=state.hour>=7&&state.hour<19?1.78:1.26;
-   for(const m of world.racks)m.visible=m.position.distanceTo(camera.position)<(ratio<.85?10:17);
+   world.racks.forEach((m,i)=>{
+     m.visible=m.position.distanceTo(camera.position)<(ratio<.85?5.7:10);
+     world.far[i].visible=!m.visible;
+   });
    for(const m of world.labels)m.visible=m.position.distanceTo(camera.position)<8;
    for(const m of world.gates){
      const near=Math.hypot(m.userData.entry-position[0],m.position.z-position[1])<2.6;
@@ -257,11 +264,18 @@ function createScene(el:HTMLCanvasElement,env:T.Texture,get:()=>Props){
      const s=cold.find(c=>distance(position,[c.x,c.z])<5);
      if(s)audio.ambient(opts,totalTime,s.x-position[0],distance(position,[s.x,s.z]));
      else audio.ambient(opts,totalTime,0,10);
-     if(speed>.01||Math.abs(turn)>.008||guided||gesture!==undefined)focus(guided??shoot(el.clientWidth/2,el.clientHeight/2));
+     if(speed>.01||Math.abs(turn)>.008||guided||gesture!==undefined){
+        const hit=shoot(el.clientWidth/2,el.clientHeight/2);
+        if(guided){
+          const {shelf,placement}=guided;
+          outline.position.set(shelf.x-Math.sign(shelf.x)*(shelf.width/2-.08),.21+(placement.row+.5)*(shelf.height-.18)/4,shelf.z+.13);
+        }
+        focus(guided??hit);
+     }
    }
    renderer.setViewport(0,0,el.clientWidth,el.clientHeight);renderer.clear();renderer.render(scene,camera);
    if(!state.billing)carrier.tick(renderer,state.mode,dt,speed,opts.reduced?0:sway,bob);
-   idle++;
+
  }
  renderer.setAnimationLoop(animate);
  return ()=>{
