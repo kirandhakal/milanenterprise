@@ -48,12 +48,13 @@ function createScene(el:HTMLCanvasElement,pins:Props["pins"]) {
   function draw(){
     if(!alive || !w || !h) return;
     const ratio=w/h;
-    scaleX=Math.max(1.04,Math.min(1.93,1.78/ratio));
+    scaleX=Math.max(1.04,Math.min(1.31,1.78/ratio));
     scaleY=Math.max(1.04,Math.min(1.31,ratio/1.78));
     const zoom=1+look.walk*.23+Math.abs(look.x)*.23+Math.abs(look.y)*.12;
     const width=scaleX*zoom*w,height=scaleY*zoom*h;
     const dx=(width-w)*(.5+look.x*.49),dy=(height-h)*(.43+look.y*.41);
     camera.setViewOffset(width,height,dx,dy,w,h);
+    camera.aspect=16/9;camera.updateProjectionMatrix();
     camera.position.z=-look.walk*.19;
     camera.updateMatrixWorld();
     if(pins.current) for(const pin of pins.current.querySelectorAll("button")){
@@ -61,6 +62,7 @@ function createScene(el:HTMLCanvasElement,pins:Props["pins"]) {
       const point=aislePoint(x,1-y).project(camera);
       const px=renderer ? (1+point.x)*w/2 : x*width-dx;
       const py=renderer ? (1-point.y)*h/2 : y*height-dy;
+      pin.style.setProperty("--label-shift", (Math.max(71,Math.min(w-71,px))-px)+"px");
       pin.style.left=px+"px";pin.style.top=py+"px";
       pin.style.visibility=px<12 || px>w-12 || py>h-25 || py<35 ? "hidden" : "";
     }
@@ -75,6 +77,7 @@ function createScene(el:HTMLCanvasElement,pins:Props["pins"]) {
     if(current==="checkout") return;
     renderer.clearDepth();
     const size=Math.min(w*.98,Math.max(475,Math.min(w*.49,h*.93))) * (carrier==="Trolley"?1:.81);
+    el.closest("main")?.style.setProperty("--cart-width",size+"px");
     renderer.setViewport((w-size)/2-look.sway*size*.12,-size*.079,size,size/2.32);
     pov.rotation.z=look.sway*.065;
     renderer.render(front,pov);
@@ -104,7 +107,7 @@ function createScene(el:HTMLCanvasElement,pins:Props["pins"]) {
     reset(){animate({x:0,y:0,sway:0});},
     turn(direction:number){shift(look.x+direction*.5,look.y);},
     drag(dx:number,dy:number){shift(look.x-dx*2/w,look.y-dy*2/h);},
-    walk(step:number){animate({walk:step*.5});},
+    walk(step:number){if (look.walk!==step*.5) animate({walk:step*.5});},
     switchTo(mode:Carrier){carrier=mode;fit();},
     visit(id:string){
       current=id;
@@ -123,7 +126,7 @@ function createScene(el:HTMLCanvasElement,pins:Props["pins"]) {
         paint.map.needsUpdate=true;
         paint.needsUpdate=true;
         fit();
-        gsap.fromTo(el,{opacity:.25},{opacity:1,duration:duration*.74});
+        gsap.fromTo(el,{filter:"blur(3px)"},{filter:"blur(0px)",clearProps:"filter",duration:duration*.65});
       };
       img.src=aisleImage(id);
     },

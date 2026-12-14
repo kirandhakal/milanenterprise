@@ -122,11 +122,11 @@ export default function Store() {
   function close() { setPanel(null); }
   const highlighted = focus ?? (step === 0 ? products[0].id : "");
   return <>
-    <h1 className="sr">Milan Enterprise virtual supermarket</h1>
-    <div className="world" style={{ backgroundImage: 'url("' + aisleImage(location) + '")' }}>
+    <h1 className="sr-only">Milan Enterprise virtual supermarket</h1>
+    <div className="world absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url("' + aisleImage(location) + '")' }}>
       <Aisle view={scene} pins={pins} location={location} step={checkout ? 0 : step} carrier={carrier} cart={cart} onDrag={() => setFocus("")} />
-      {!checkout && <div className="pins" ref={pins}>
-        {products.map(p => <button key={p.id} className="pin" data-active={highlighted === p.id}
+      {!checkout && <div className="pins pointer-events-none absolute inset-0 z-1" ref={pins}>
+        {products.map(p => <button key={p.id} className="pin pointer-events-auto absolute size-12 -translate-1/2 rounded-full" data-active={highlighted === p.id}
           style={{left:p.x + "%",top:p.y + "%"}} data-x={p.x} data-y={p.y}
           aria-label={"Inspect " + p.name + ", " + money(p.price) + " per " + p.unit}
           onClick={() => inspect(p)} onMouseEnter={() => setFocus(p.id)} onMouseLeave={() => setFocus(null)}
@@ -136,16 +136,16 @@ export default function Store() {
         </button>)}
       </div>}
     </div>
-    <header>
-      <div className="brand"><svg viewBox="0 0 48 51" aria-hidden="true">
+    <header className="hud top-[clamp(20px,3.25vh,38px)]">
+      <div className="brand flex items-center gap-2.5 font-[850] leading-none"><svg viewBox="0 0 48 51" aria-hidden="true">
         <path d="M14 17v-4C14 0 34 0 34 13v4" stroke="currentColor" strokeWidth="4.2" fill="none"/>
         <path fill="currentColor" d="M4 17q.3-4 5-4h30q4.6 0 5 4l2.8 25q.4 6-6 6H7q-6 0-5.7-6Z"/>
         <path d="m12 38 3-15 9 13 9-13 3 15" stroke="#142219" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
       </svg><div>Milan<span>ENTERPRISE</span></div></div>
-      <button className="glass search" onClick={() => { setQuery(""); setPanel("search"); }} aria-label="Search products">
+      <button className="glass search absolute h-[50px] justify-start! gap-3! rounded-full" onClick={() => { setQuery(""); setPanel("search"); }} aria-label="Search products">
         <Search size={20}/><span>Search products...</span><kbd>/</kbd>
       </button>
-      <div className="utilities"><Clock/>
+      <div className="utilities flex items-center gap-3"><Clock/>
         <button className="glass round" aria-label={sound ? "Mute sounds" : "Enable sounds"} onClick={() => {
           if (!sound) { audio.current ??= new AudioContext(); beep(); }
           setSound(!sound);
@@ -156,22 +156,22 @@ export default function Store() {
       </div>
     </header>
     {!checkout && <>
-      <nav aria-label="Departments" className="glass">
+      <nav aria-label="Departments" className="glass absolute top-1/2 left-[var(--edge)] z-2 flex -translate-y-1/2 flex-col gap-[3px] rounded-[26px] p-[7px]">
         {departments.map(({id,label,icon:Symbol}) => <button key={id} aria-pressed={id===department} onClick={() => visit(id)}>
           <Symbol size={25} strokeWidth={1.85}/>{label}
         </button>)}
       </nav>
       <button className={"walk step" + step} aria-label={step === 2 ? "Next department" : "Move forward"} onClick={() => move(1)}><ChevronsUp size={45} strokeWidth={2.6}/></button>
       {step > 0 && <button className="walk back" aria-label="Step back" onClick={() => move(-1)}><ChevronsUp size={32}/></button>}
-      <footer>
-        <div className="glass carriers">{(Object.keys(carriers) as Carrier[]).map(name => {
+      <footer className="hud bottom-[var(--edge)]">
+        <div className="glass carriers flex items-center gap-[3px] rounded-full p-[7px]">{(Object.keys(carriers) as Carrier[]).map(name => {
           const Symbol = carriers[name];
           return <button key={name} aria-pressed={carrier===name} onClick={() => setCarrier(name)}><Symbol size={21}/>{name}</button>;
         })}</div>
-        <div className="hint"><Mouse size={16}/>Drag to look around</div>
-        <div className="glass summary">
+        <div className="hint pointer-events-none! absolute left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-[13px]"><Mouse size={16}/>Drag to look around</div>
+        <div className="glass summary flex items-center gap-[21px] rounded-full p-[7px]">
           <button onClick={() => setPanel("cart")} aria-label={"View " + carrier}>
-            <span className="count"><Icon size={25}/><b>{count}</b></span><strong aria-live="polite">{money(total)}</strong>
+            <span className="count relative flex"><Icon size={25}/><b>{count}</b></span><strong aria-live="polite">{money(total)}</strong>
           </button>
           <button className="primary" onClick={() => setPanel("checkout")}>Checkout <ArrowRight size={19}/></button>
         </div>
@@ -179,21 +179,21 @@ export default function Store() {
     </>}
     <dialog ref={dialog} className={panel ?? ""} aria-label={panel ?? "Store"}
       onCancel={close} onClick={e => { if (e.target === e.currentTarget) close(); }}>
-      <div className="sheet">
+      <div className="sheet p-7">
         <button className="close round" aria-label="Close" onClick={close}><X/></button>
         {panel === "search" && <>
           <h2>Search products</h2>
-          <label className="field"><Search size={20}/><input aria-label="Search products" placeholder="Product or department" value={query} onChange={e => setQuery(e.target.value)} /></label>
-          <div className="list">{results.map(p => <button className="row" key={p.id} onClick={() => inspect(p)}>
+          <label className="field mt-[22px] mb-2.5 flex items-center gap-3 rounded-[14px] border border-[#b6c3b2] p-3"><Search size={20}/><input aria-label="Search products" placeholder="Product or department" value={query} onChange={e => setQuery(e.target.value)} /></label>
+          <div className="mt-3.5 max-h-[50dvh] overflow-y-auto [scrollbar-width:thin]">{results.map(p => <button className="row flex w-full items-center gap-3 border-b border-[#e1e8df] py-3 text-left text-sm" key={p.id} onClick={() => inspect(p)}>
             <Thumbnail product={p}/><span>{p.name}<small>{p.unit}</small></span><b>{money(p.price)}</b><ChevronRight size={16}/>
           </button>)}{!results.length && <p>No products found. Try another name.</p>}</div>
         </>}
         {panel === "product" && <>
-          <div className="preview"><Viewer product={item}/><span><Move3d size={16}/>Drag to rotate</span></div>
-          <div className="details">
+          <div className="preview relative h-[min(40dvh,330px)]"><Viewer product={item}/><span><Move3d size={16}/>Drag to rotate</span></div>
+          <div className="details p-6">
             <small>{departments.find(d => d.id === item.department)?.label}</small>
             <h2>{item.name}</h2>
-            <div className="price"><strong>{money(item.price)} <small>/ {item.unit}</small></strong>
+            <div className="price my-5 flex items-center justify-between gap-3 text-[17px]"><strong>{money(item.price)} <small>/ {item.unit}</small></strong>
               <Quantity name={item.name} value={quantity} onChange={setQuantity}/></div>
             <button className="primary wide" onClick={() => {
               updateCart({...cart,[item.id]:(cart[item.id] || 0) + quantity});
@@ -203,14 +203,14 @@ export default function Store() {
         </>}
         {(panel === "cart" || panel === "checkout") && <>
           <h2>{checkout ? "Billing counter" : "Your " + carrier.toLowerCase()}</h2>
-          {checkout && <div className="counter-time"><Clock3 size={16}/>{localTime(new Date())} · Kathmandu</div>}
-          {!count ? <div className="empty"><Icon size={46}/><h3>Your {carrier.toLowerCase()} is empty</h3><p>Select a + in the aisle to inspect a product.</p></div> :
-          <div className="list">{lines.map(p => <div className="row" key={p.id}>
+          {checkout && <div className="counter-time flex items-center"><Clock3 size={16}/>{localTime(new Date())} · Kathmandu</div>}
+          {!count ? <div className="empty mt-6 text-center"><Icon size={46}/><h3>Your {carrier.toLowerCase()} is empty</h3><p>Select a + in the aisle to inspect a product.</p></div> :
+          <div className="mt-3.5 max-h-[50dvh] overflow-y-auto [scrollbar-width:thin]">{lines.map(p => <div className="row flex w-full items-center gap-3 border-b border-[#e1e8df] py-3 text-left text-sm" key={p.id}>
             <Thumbnail product={p}/><span>{p.name}<small>{money(p.price)} / {p.unit}</small></span>
             <Quantity name={p.name} value={cart[p.id]} removable onChange={v => updateCart({...cart,[p.id]:v})}/>
             <b>{money(p.price * cart[p.id])}</b>
           </div>)}</div>}
-          <div className="total">Total ({count} {count === 1 ? "item" : "items"}) <strong>{money(total)}</strong></div>
+          <div className="total my-5 flex items-center justify-between gap-3 text-[17px]">Total ({count} {count === 1 ? "item" : "items"}) <strong>{money(total)}</strong></div>
           {checkout && count > 0 && <p>Simulated checkout. No payment will be taken.</p>}
           <button className="primary wide" onClick={() => {
             if (!count) return close();
@@ -219,12 +219,12 @@ export default function Store() {
             updateCart({});
             setPanel("receipt");
           }}>{!count ? "Start shopping" : checkout ? "Complete purchase" : "Go to checkout"}<ArrowRight size={20}/></button>
-          {!!count && <button className="continue" onClick={close}>Continue shopping</button>}
+          {!!count && <button className="mx-auto mt-3.5 p-1.5 text-sm font-bold" onClick={close}>Continue shopping</button>}
         </>}
-        {panel === "receipt" && <div className="done">
+        {panel === "receipt" && <div className="done mt-6 text-center">
           <Check size={44}/><h2>Thank you!</h2>
           <p>Milan Enterprise · {localTime(new Date())}</p>
-          <div className="total">Simulated total <strong>{purchased}</strong></div>
+          <div className="total my-5 flex items-center justify-between gap-3 text-[17px]">Simulated total <strong>{purchased}</strong></div>
           <button className="primary wide" onClick={() => {visit("produce"); close();}}>Shop again <ArrowRight size={20}/></button>
         </div>}
       </div>
@@ -233,5 +233,5 @@ export default function Store() {
 }
 
 function Thumbnail({ product: p }: { product: Product }) {
-  return <span className="thumb" style={{ backgroundImage: "url(" + aisleImage(p.department) + ")",backgroundPosition:p.x+"% "+p.y+"%" }}/>;
+  return <span className="thumb size-[46px] flex-none rounded-xl bg-[length:850%_auto]" style={{ backgroundImage: "url(" + aisleImage(p.department) + ")",backgroundPosition:p.x+"% "+p.y+"%" }}/>;
 }

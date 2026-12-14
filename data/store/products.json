@@ -1,9 +1,9 @@
 [
-  {"id":"apple","department":"produce","name":"Red Apples","price":200,"unit":"kg","x":18,"y":76,"color":"#be1824"},
+  {"id":"apple","department":"produce","name":"Red Apples","price":200,"unit":"kg","x":20,"y":76,"color":"#be1824"},
   {"id":"orange","department":"produce","name":"Junar Oranges","price":150,"unit":"kg","x":23,"y":56,"color":"#ff8c04"},
   {"id":"banana","department":"produce","name":"Local Bananas","price":220,"unit":"12 pcs","x":34,"y":55,"color":"#ffdb31"},
   {"id":"melon","department":"produce","name":"Watermelon","price":75,"unit":"kg","x":75,"y":59,"color":"#7f9d2e"},
-  {"id":"green","department":"produce","name":"Green Apples","price":220,"unit":"kg","x":86,"y":76,"color":"#abcd1f"},
+  {"id":"green","department":"produce","name":"Green Apples","price":220,"unit":"kg","x":82,"y":76,"color":"#abcd1f"},
 
   {"id":"croissant","department":"bakery","name":"Butter Croissant","price":35,"unit":"piece","x":19,"y":79,"color":"#c76316"},
   {"id":"bread","department":"bakery","name":"French Bread","price":60,"unit":"350 g","x":21,"y":60,"color":"#ba681f"},

@@ -10,5 +10,5 @@ export default function Clock() {
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, []);
-  return <time title="Kathmandu time"><Clock3 size={19} />{time}</time>;
+  return <time className="flex items-center gap-2 font-bold" title="Kathmandu time"><Clock3 size={19} />{time}</time>;
 }

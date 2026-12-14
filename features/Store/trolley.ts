@@ -5,7 +5,7 @@ import type { Carrier } from "@/types/store";
 export function trolley(carrier: Carrier, environment: T.Texture) {
   const basket = carrier === "Basket";
   const frame = new T.Group();
-  const steel = new T.MeshStandardMaterial({color:0xe0e4e4, metalness:.92, roughness:.17,envMap:environment,envMapIntensity:1.65});
+  const steel = new T.MeshPhongMaterial({color:0xbec4c8, specular:0xffffff,shininess:55,envMap:environment,combine:T.MixOperation,reflectivity:.54});
   const green = new T.MeshStandardMaterial({color:0x087343,roughness:.32});
   const groups = new Map<T.Material,T.BufferGeometry[]>();
   const point=(x:number,y:number,z:number)=>new T.Vector3(x*(1+y*.13+z*.056),y,z);
