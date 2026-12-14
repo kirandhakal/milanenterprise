@@ -1,284 +1,299 @@
-import { useEffect, useImperativeHandle, useRef, type RefObject } from "react";
+import {useEffect,useRef,type RefObject} from "react";
 import * as T from "three";
+import R from "@dimforge/rapier3d-compat";
 import gsap from "gsap";
-import { aisleImage, catalog } from "@/lib/store";
-import { dispose, light, model } from "@/features/Store/models";
-import { trolley } from "@/features/Store/trolley";
-import type { Carrier, Cart } from "@/types/store";
+import {board,interior} from "@/features/Store/Interior";
+import {carrierView} from "@/features/Store/Carrier";
+import {dispose,model} from "@/features/Store/models";
+import {trolley} from "@/features/Store/trolley";
+import {approach,navigation,distance} from "@/lib/navigation";
+import {money,summary} from "@/lib/store";
+import type {soundscape} from "@/lib/audio";
+import type {StoreData,Pose,Cart,Product,Point,Mode,Options} from "@/types/store";
 
-export type View = { turn(direction: number): void; reset(): void };
-type Props = {
-  view: RefObject<View | null>;
-  pins: RefObject<HTMLDivElement | null>;
-  location: string;
-  step: number;
-  carrier: Carrier;
-  cart: Cart;
-  onDrag: () => void;
+export type Destination=Product|"exit"|number|"park";
+export type View={
+ guide:(dest:Destination,instant?:boolean)=>void;park:()=>void;stop:()=>void;
+ stick:Point;enter:()=>void;scan:(p:Product,total:number)=>void;
 };
+type Props={data:StoreData;view:RefObject<View|null>;cart:Cart;mode:Mode;options:Options;hour:number;paused:boolean;inside:boolean;counter:number;billing:boolean;complete:boolean;
+ progress:(n:number)=>void;ready:(ok:boolean)=>void;focus:(p:Product|null)=>void;inspect:(p:Product)=>void;pose:(p:Pose)=>void;arrive:(dest:Destination)=>void;audio:ReturnType<typeof soundscape>};
+const physics=R.init();
+const constrain=T.MathUtils.clamp;
+const wrap=(n:number)=>Math.atan2(Math.sin(n),Math.cos(n));
 
-// Project the photograph onto the floor, ceiling, end wall and two racks.
-function aislePoint(u: number, v: number) {
-  const x = 2 * u - 1,
-    y = 2 * v - 1;
-  const distance = 1 / Math.max(0.19, Math.abs(x), Math.abs(y));
-  return new T.Vector3((x * 16) / 9, y, -1).multiplyScalar(distance);
+function createScene(el:HTMLCanvasElement,env:T.Texture,get:()=>Props){
+ const {data,view,audio}=get(),l=data.layout;
+ const renderer=new T.WebGLRenderer({canvas:el,antialias:true,alpha:true,powerPreference:"high-performance"});
+ renderer.autoClear=false;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(67,1,.035,65);
+ scene.background=new T.Color("#e7e6dc");scene.fog=new T.FogExp2("#faf6eb",.014);
+ scene.add(camera);
+ const world=interior(scene,data,env);
+ const carrier=carrierView(data,env);
+ const parkedCart=trolley("Trolley",env);
+ parkedCart.visible=false;parkedCart.scale.set(.33,.46,.45);scene.add(parkedCart);
+ const nav=navigation(data);
+ const roads=new T.Group();scene.add(roads);
+ const marker=new T.Mesh(new T.ConeGeometry(.14,.31,3),new T.MeshBasicMaterial({color:"#c3ff55"}));
+ marker.geometry.rotateX(-Math.PI/2);marker.geometry.scale(1,.07,1);
+ const outline=new T.Mesh(new T.BoxGeometry(.26,.27,.29),new T.MeshBasicMaterial({color:"#c8ff50",opacity:.26,transparent:true,depthWrite:false}));
+ outline.visible=false;scene.add(outline);
+ const ray=new T.Raycaster();ray.far=3.85;
+ const keys=new Set<string>();
+ const stick:Point=[0,0],position:Point=[...l.entrance];
+ const velocity=new T.Vector2();
+ let yaw=0,pitch=-.05,aim=0,tilt=-.05,sway=0,step=0,totalTime=0,lastPose=-1;
+ let currentCart:Cart|undefined,weight=0,target:Destination|undefined,path:Point[]=[],parked:Point|undefined;
+ let guided:Product|undefined,highlight:Product|null=null,held:T.Group|undefined,parcel:T.Group|undefined;
+ let wasBilling=false,travel=0,gesture:number|undefined,hit=false,px=0,py=0,walked=0;
+ let quality="",ratio=1,frames=0,start=performance.now();
+ const stepSettings={Low:.62,Medium:1,High:1.35,Ultra:2,Automatic:1.25};
+ function resize(){
+   const w=el.clientWidth,h=el.clientHeight;
+   renderer.setPixelRatio(Math.min(devicePixelRatio,ratio));renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?82:67;camera.updateProjectionMatrix();
+ }
+ const observer=new ResizeObserver(resize);observer.observe(el);resize();
+ const coords=new T.Vector2();
+ function shoot(u:number,v:number){
+   coords.set(u/el.clientWidth*2-1,1-2*v/el.clientHeight);
+   ray.setFromCamera(coords,camera);
+   const near=world.pickables.filter(m=>m.parent?.visible&&Math.hypot(m.parent.position.x-position[0],m.parent.position.z-position[1])<5.1);
+   for(const h of ray.intersectObjects(near,false)){
+     const p=h.object.userData.product as Product;
+     if(Math.sign(h.point.x-p.shelf.x)!==Math.sign(position[0]-p.shelf.x))continue;
+     const matrix=new T.Matrix4();(h.object as T.InstancedMesh).getMatrixAt(h.instanceId!,matrix);
+     outline.position.setFromMatrixPosition(matrix.premultiply(h.object.matrixWorld));
+     return p;
+   }
+   return null;
+ }
+ function focus(p:Product|null){
+   if(p!==highlight){highlight=p;get().focus(p)}
+   outline.visible=!!p;
+ }
+ function stop(){path=[];target=undefined;roads.clear();guided=undefined}
+ function pick(p:Product){
+   if(held||get().paused)return;
+   stop();audio.play(get().options,565);
+   held=model(p,true);held.scale.multiplyScalar(.115);scene.add(held);
+   held.position.copy(outline.position);
+   const dest=camera.localToWorld(new T.Vector3(0,0,-.6));
+   gsap.to(held.position,{...{x:dest.x,y:dest.y,z:dest.z},duration:get().options.reduced?0:.3,ease:'power2.inOut',onComplete:()=>get().inspect(p)});
+ }
+ function down(e:PointerEvent){
+   if(get().paused)return;gesture=e.pointerId;px=e.clientX;py=e.clientY;hit=false;el.setPointerCapture(e.pointerId);
+ }
+ function move(e:PointerEvent){
+   if(get().paused)return;
+   if(gesture===e.pointerId){
+     const dx=e.clientX-px,dy=e.clientY-py;
+     if(Math.abs(dx)+Math.abs(dy)>1)hit=true;
+     if(hit){
+       stop();aim-=dx*.004*get().options.sensitivity;tilt=constrain(tilt-dy*.003*get().options.sensitivity,-1.23,.95);
+       px=e.clientX;py=e.clientY;
+     }
+   }else if(!guided&&e.pointerType==='mouse')focus(shoot(e.clientX,e.clientY));
+ }
+ function up(e:PointerEvent){
+   if(!hit&&gesture===e.pointerId&&!get().paused){
+     const p=shoot(e.clientX,e.clientY);if(p)pick(p);
+   }
+   gesture=undefined;
+ }
+ const context=(e:Event)=>e.preventDefault();
+ const blur=()=>{keys.clear();stick.fill(0);gesture=undefined};
+ const keydown=(e:KeyboardEvent)=>{
+   if(get().paused||e.metaKey||e.ctrlKey)return;
+   const k=e.key.toLowerCase();keys.add(k);
+   if(['w','s','a','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k))stop();
+   if(k==='e'&&!e.repeat){
+     const p=highlight||shoot(el.clientWidth/2,el.clientHeight/2);
+     if(p)pick(p);
+   }
+ };
+ const keyup=(e:KeyboardEvent)=>keys.delete(e.key.toLowerCase());
+ el.addEventListener("pointerdown",down);el.addEventListener("pointermove",move);el.addEventListener("pointerup",up);
+ el.addEventListener("contextmenu",context);window.addEventListener("keydown",keydown);window.addEventListener("keyup",keyup);window.addEventListener("blur",blur);
+ function finish(dest:Destination){
+   stop();tilt=-.11;
+   if(typeof dest==='object'){
+     guided=dest;
+     aim=dest.shelf.x>position[0]?-Math.PI/2:Math.PI/2;
+     tilt=Math.atan2(.21+(dest.placement.row+.5)*(dest.shelf.height-.18)/4-1.58,1.55);
+   }else if(typeof dest==="number")aim=Math.PI;
+   else if(dest==="exit")aim=Math.PI;
+   get().arrive(dest);
+ }
+ function guide(dest:Destination,instant=false){
+    stop();blur();
+    const goal:Point=typeof dest==="object"?approach(dest.shelf):typeof dest==="number"?[l.counters[dest][0],l.counters[dest][1]-2.15]:dest==="park"?parked||position:l.exit;
+    if(instant||get().options.reduced){position.splice(0,2,...goal);finish(dest);yaw=aim;pitch=tilt;return;}
+    path=nav.route(position,goal);target=dest;
+    for(let i=1;i<path.length;i++){
+      const m=marker.clone();m.position.set(path[i][0],.035,path[i][1]);
+      m.rotation.y=Math.atan2(path[i-1][0]-path[i][0],path[i-1][1]-path[i][1]);roads.add(m);
+    }
+ }
+ function scan(p:Product,total:number){
+    const c=world.counters[get().counter];
+    if(parcel){gsap.killTweensOf(parcel.position);scene.remove(parcel);dispose(parcel)}
+    parcel=model(p,true);parcel.scale.multiplyScalar(.16);scene.add(parcel);
+    parcel.position.copy(c.belt.position);parcel.position.y=1.19;parcel.position.z-=1;
+    gsap.to(parcel.position,{z:c.belt.position.z+1.04,ease:"none",duration:.5});
+    c.screen.material.map?.dispose();
+    c.screen.material.map=board(money(total,data.settings.currency),"#123729",1,1,"#c5ff8b").material.map;
+ }
+ view.current={guide,stop,stick,scan,
+   park(){parked=parked?undefined:[...position];parkedCart.visible=!!parked;
+     if(parked){parkedCart.position.set(parked[0],.98,parked[1]);parkedCart.rotation.y=yaw;}
+   },
+   enter(){
+     stop();position.splice(0,2,...l.entrance);yaw=aim=0;pitch=tilt=-.04;
+     if(!get().options.reduced)gsap.to(position,{1:l.entrance[1]-2,duration:1.25,ease:'power2.out'});
+   }
+ };
+ const npcs=world.people.map((npc,i)=>{
+   const s=data.shelves[(i*5+2)%data.shelves.length],pt=approach(s);
+   npc.group.position.set(pt[0],0,pt[1]);
+   return {pt,wait:i*.7,index:i*5,path:[] as Point[],...npc};
+ });
+ const cold=data.shelves.filter(s=>s.style==='fridge');
+ let prev=performance.now(),idle=0;
+ function animate(now:number){
+   const state=get(),opts=state.options;
+   if(!state.inside)return;
+   const dt=Math.min(.06,(now-prev)/1000);prev=now;
+   if(state.paused&&!state.billing&&!held){blur();return}
+   totalTime+=dt;
+   if(quality!==opts.quality){
+     quality=opts.quality;ratio=stepSettings[quality as keyof typeof stepSettings];resize();start=now;frames=0;
+   }
+   frames++;
+   if(now-start>2200){
+     const fps=frames*1000/(now-start);el.dataset.fps=fps.toFixed(1);
+     if(quality==="Automatic"&&fps<29&&ratio>.65){ratio=Math.max(.65,ratio-.2);resize()}
+     start=now;frames=0;
+   }
+   if(state.cart!==currentCart){currentCart=state.cart;carrier.fill(currentCart);weight=summary(data,currentCart).kg;}
+   if(held&&!state.paused&&!gsap.isTweening(held.position)){
+     const item=held;held=undefined;
+     gsap.to(item.scale,{x:0,y:0,z:0,duration:.21,onComplete:()=>{scene.remove(item);dispose(item)}});
+   }
+   const walk=new T.Vector2();
+   if(state.billing){
+     const [x,z]=l.counters[state.counter];
+     position[0]=x;position[1]=z-2.14;yaw=aim=Math.PI;pitch=tilt=-.31;
+     const c=world.counters[state.counter];
+     c.stripe.position.z=z-1.2+(totalTime*3)%2.4;
+     c.bag.visible=c.paper.visible=state.complete;
+     c.bag.rotation.z=Math.sin(totalTime*3)*.048;c.paper.position.y=T.MathUtils.damp(c.paper.position.y,state.complete?1.31:1.08,5,dt);
+     if(parcel)parcel.visible=!state.complete;
+     wasBilling=true;
+   }else{
+     if(wasBilling){if(parcel)parcel.visible=false;wasBilling=false;}
+     if(stick[0]||stick[1])stop();
+     if(target!==undefined){
+       while(path.length&&distance(position,path[0])<.085){path.shift();if(roads.children.length)roads.children.shift()}
+       if(!path.length)finish(target);
+       else{
+         walk.set(path[0][0]-position[0],path[0][1]-position[1]);aim=Math.atan2(-walk.x,-walk.y);tilt=-.13;
+         walk.setLength(Math.min(4,walk.length()/dt));
+       }
+     }else{
+       if(keys.has("arrowleft"))aim+=dt*1.95;
+       if(keys.has("arrowright"))aim-=dt*1.95;
+       const forward=Number(keys.has("w")||keys.has("arrowup"))-Number(keys.has("s")||keys.has("arrowdown"))-stick[1];
+       const side=Number(keys.has("d"))-Number(keys.has("a"))+stick[0];
+       walk.set(Math.cos(yaw)*side-Math.sin(yaw)*forward,-Math.sin(yaw)*side-Math.cos(yaw)*forward);
+       walk.clampLength(0,1).multiplyScalar((keys.has("shift")?4.5:2.45)/(1+Math.min(.25,weight*.006)));
+     }
+   }
+   const turn=wrap(aim-yaw);yaw+=turn*(1-Math.exp(-dt*13));pitch=T.MathUtils.damp(pitch,tilt,13,dt);
+   sway=T.MathUtils.damp(sway,constrain(turn,-.65,.65),9,dt);
+   velocity.lerp(walk,target!==undefined||state.billing||opts.reduced?1:1-Math.exp(-dt*10));
+   const r=state.mode==="Trolley"||state.mode==="Guided"?.49:.32;
+   const dx=velocity.x*dt,dz=velocity.y*dt;
+   if(nav.clear([position[0]+dx,position[1]],r))position[0]+=dx;
+   if(nav.clear([position[0],position[1]+dz],r))position[1]+=dz;
+   const speed=velocity.length();
+   walked+=speed*dt;
+   if(walked>step+.77){step=walked;audio.play(opts,103,.14,0,.24,false,'triangle');if(state.mode==="Trolley")audio.play(opts,235,.13,.2,.04)}
+   const bob=opts.reduced?0:Math.sin(walked*4.4)*Math.min(speed*.5,1);
+   camera.position.set(position[0],1.6+bob*.027,position[1]);
+   camera.rotation.set(pitch,yaw,0,"YXZ");camera.updateMatrixWorld();
+   world.day.intensity=state.hour>=7&&state.hour<19?1.78:1.26;
+   for(const m of world.racks)m.visible=m.position.distanceTo(camera.position)<(ratio<.85?10:17);
+   for(const m of world.labels)m.visible=m.position.distanceTo(camera.position)<8;
+   for(const m of world.gates){
+     const near=Math.hypot(m.userData.entry-position[0],m.position.z-position[1])<2.6;
+     m.position.x=T.MathUtils.damp(m.position.x,m.userData.x+(near?1.18:0)*m.userData.side,6,dt);
+   }
+   for(const hinge of world.fridges)hinge.rotation.y=T.MathUtils.damp(hinge.rotation.y,hinge.position.distanceTo(camera.position)<3.4?-.42*hinge.userData.face:0,5,dt);
+   if(!opts.reduced)for(const ad of world.posters)ad.rotation.z=.018*Math.sin(totalTime+ad.position.x);
+   marker.material.color.setHSL(.23,.96,.6+Math.sin(totalTime*5)*.14);
+   for(const [i,n] of npcs.entries()){
+     n.group.visible=opts.people;if(!opts.people)continue;
+     if(!n.path.length&&(n.wait-=dt)<0){
+       n.index=(n.index+7)%data.shelves.length;
+       n.path=nav.route(n.pt,approach(data.shelves[n.index]));n.wait=3;
+     }
+     const q=n.path[0];
+     if(q&&distance(n.pt,q)<.1)n.path.shift();
+     else if(q&&distance(n.pt,position)>.82){
+       const a=Math.atan2(q[0]-n.pt[0],q[1]-n.pt[1]);
+       const next:Point=[n.pt[0]+Math.sin(a)*dt,n.pt[1]+Math.cos(a)*dt];
+       if(npcs.some((other,j)=>j<i&&distance(other.pt,next)<.59))continue;
+       n.pt=next;n.group.position.set(next[0],0,next[1]);n.group.rotation.y=a;
+       n.legs.forEach((leg,j)=>{leg.position.z=Math.sin(totalTime*6+i+j*Math.PI)*.15;n.arms[j].rotation.x=leg.position.z*1.8});
+     }else n.arms[0].rotation.x=.6+.5*Math.sin(totalTime);
+   }
+   world.counters.forEach(c=>c.npc.arms[0].rotation.x=.54+Math.sin(totalTime*3)*.22);
+   if(totalTime-lastPose>.16){
+     lastPose=totalTime;
+     const nearest=data.shelves.reduce((a,b)=>distance(position,[a.x,a.z])<distance(position,[b.x,b.z])?a:b);
+     const department=position[1]>12?"Entrance":nearest.department;
+     state.pose({position:[...position],yaw,department,target:path.at(-1),parked});
+     const s=cold.find(c=>distance(position,[c.x,c.z])<5);
+     if(s)audio.ambient(opts,totalTime,s.x-position[0],distance(position,[s.x,s.z]));
+     else audio.ambient(opts,totalTime,0,10);
+     if(speed>.01||Math.abs(turn)>.008||guided||gesture!==undefined)focus(guided??shoot(el.clientWidth/2,el.clientHeight/2));
+   }
+   renderer.setViewport(0,0,el.clientWidth,el.clientHeight);renderer.clear();renderer.render(scene,camera);
+   if(!state.billing)carrier.tick(renderer,state.mode,dt,speed,opts.reduced?0:sway,bob);
+   idle++;
+ }
+ renderer.setAnimationLoop(animate);
+ return ()=>{
+   view.current=null;renderer.setAnimationLoop(null);observer.disconnect();
+   window.removeEventListener("keydown",keydown);window.removeEventListener("keyup",keyup);window.removeEventListener("blur",blur);
+   el.removeEventListener("pointerdown",down);el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",up);el.removeEventListener("contextmenu",context);
+   gsap.killTweensOf(position);if(held)gsap.killTweensOf(held.position);
+   carrier.dispose();dispose(scene);env.dispose();renderer.dispose();
+ };
 }
 
-function createScene(el: HTMLCanvasElement, pins: Props["pins"]) {
-  const webgl = el.getContext("webgl2", { alpha: true, antialias: true });
-  const renderer = webgl ? new T.WebGLRenderer({ canvas: el, alpha: true, antialias: true }) : null;
-  if (renderer) {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
-    renderer.autoClear = false;
-  }
-  const room = new T.Scene(),
-    camera = new T.PerspectiveCamera(90, 16 / 9, 0.05, 16);
-  const walls = new T.PlaneGeometry(2, 2, 160, 100);
-  const { position, uv } = walls.attributes;
-  for (let i = 0; i < position.count; i++) {
-    const v = aislePoint(uv.getX(i), uv.getY(i));
-    position.setXYZ(i, v.x, v.y, v.z);
-  }
-  const paint = new T.MeshBasicMaterial();
-  room.add(new T.Mesh(walls, paint));
-  const front = new T.Scene(),
-    pov = new T.PerspectiveCamera(24, 2.32, 0.1, 20);
-  pov.position.set(0, 1.38, 3.2);
-  pov.rotation.x = -0.49;
-  light(front);
-  const goods = new T.Group();
-  front.add(goods);
-  let frame: T.Group | undefined, texture: T.Texture | undefined;
-  let carrier: Carrier = "Trolley",
-    current = "",
-    alive = true,
-    w = 0,
-    h = 0;
-  const look = { x: 0, y: 0, walk: 0, sway: 0 };
-  const duration = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 0.55;
-  let scaleX = 1,
-    scaleY = 1;
-  function draw() {
-    if (!alive || !w || !h) return;
-    const ratio = w / h;
-    const portrait = current.endsWith("-portrait");
-    scaleX = portrait ? 1.02 : Math.max(1.04, Math.min(1.27, 1.78 / ratio));
-    scaleY = portrait
-      ? Math.min(1.45, Math.max(1.14, ratio * 1.78))
-      : Math.max(1.04, Math.min(1.18, ratio / 1.78));
-    const zoom = 1 + look.walk * 0.23 + Math.abs(look.x) * 0.33 + Math.abs(look.y) * 0.12;
-    const width = scaleX * zoom * w,
-      height = scaleY * zoom * h;
-    const dx = (width - w) * (0.5 + look.x * 0.49),
-      dy = (height - h) * (0.43 + look.y * 0.41);
-    camera.setViewOffset(width, height, dx, dy, w, h);
-    camera.aspect = 16 / 9;
-    camera.updateProjectionMatrix();
-    camera.position.z = -look.walk * 0.19;
-    camera.updateMatrixWorld();
-    if (pins.current)
-      for (const pin of pins.current.querySelectorAll("button")) {
-        const x = Number(pin.dataset.x) / 100,
-          y = Number(pin.dataset.y) / 100;
-        const point = aislePoint(x, 1 - y).project(camera);
-        const px = renderer ? ((1 + point.x) * w) / 2 : x * width - dx;
-        const py = renderer ? ((1 - point.y) * h) / 2 : y * height - dy;
-        pin.style.setProperty("--label-shift", Math.max(71, Math.min(w - 71, px)) - px + "px");
-        pin.style.left = px + "px";
-        pin.style.top = py + "px";
-        pin.style.visibility = px < 12 || px > w - 12 || py > h - 25 || py < 35 ? "hidden" : "";
-      }
-    const size =
-      Math.min(w * 0.98, Math.max(475, Math.min(w * 0.49, h * 0.93))) *
-      (carrier === "Trolley" ? 1 : 0.81);
-    el.closest("main")?.style.setProperty("--cart-width", size + "px");
-    const atCounter = current.startsWith("checkout");
-    if (!renderer) {
-      el.style.background = atCounter
-        ? "none"
-        : "url(" +
-          aisleImage(carrier) +
-          ") center bottom " +
-          -size * 0.079 +
-          "px / " +
-          size +
-          "px auto no-repeat";
-      el.parentElement!.style.backgroundSize = width + "px " + height + "px";
-      el.parentElement!.style.backgroundPosition = -dx + "px " + -dy + "px";
-      return;
-    }
-    renderer.setViewport(0, 0, w, h);
-    renderer.clear();
-    if (paint.map) renderer.render(room, camera);
-    if (atCounter) return;
-    renderer.clearDepth();
-    renderer.setViewport((w - size) / 2 - look.sway * size * 0.12, -size * 0.079, size, size / 2.32);
-    pov.rotation.z = look.sway * 0.065;
-    renderer.render(front, pov);
-  }
-  const resize = new ResizeObserver(() => {
-    w = el.clientWidth;
-    h = el.clientHeight;
-    renderer?.setSize(w, h, false);
-    draw();
-  });
-  resize.observe(el);
-  function animate(values: Partial<typeof look>) {
-    gsap.to(look, { ...values, duration, ease: "power2.out", overwrite: "auto", onUpdate: draw });
-  }
-  function fit() {
-    if (frame) {
-      front.remove(frame);
-      dispose(frame);
-    }
-    if (!texture || !renderer) {
-      draw();
-      return;
-    }
-    frame = trolley(carrier, texture);
-    front.add(frame);
-    draw();
-  }
-  function shift(x: number, y: number) {
-    look.sway = T.MathUtils.clamp((x - look.x) * 2, -0.45, 0.45);
-    look.x = T.MathUtils.clamp(x, -1, 1);
-    look.y = T.MathUtils.clamp(y, -1, 1);
-    draw();
-    animate({ sway: 0 });
-  }
-  return {
-    reset() {
-      animate({ x: 0, y: 0, sway: 0 });
-    },
-    turn(direction: number) {
-      shift(look.x + direction * 0.5, look.y);
-    },
-    drag(dx: number, dy: number) {
-      shift(look.x - (dx * 2) / w, look.y - (dy * 2) / h);
-    },
-    walk(step: number) {
-      if (look.walk !== step * 0.5) animate({ walk: step * 0.5 });
-    },
-    switchTo(mode: Carrier) {
-      carrier = mode;
-      fit();
-    },
-    visit(id: string) {
-      gsap.killTweensOf(look);
-      current = id;
-      look.x = look.y = look.walk = 0;
-      if (!renderer) {
-        draw();
-        return;
-      }
-      const img = new Image();
-      img.onload = () => {
-        if (!alive || current !== id) return;
-        texture?.dispose();
-        paint.map?.dispose();
-        texture = new T.Texture(img);
-        texture.colorSpace = T.SRGBColorSpace;
-        texture.mapping = T.EquirectangularReflectionMapping;
-        texture.needsUpdate = true;
-        paint.map = new T.Texture(img);
-        paint.map.colorSpace = T.SRGBColorSpace;
-        paint.map.needsUpdate = true;
-        paint.needsUpdate = true;
-        fit();
-        gsap.fromTo(
-          el,
-          { filter: "blur(3px)" },
-          { filter: "blur(0px)", clearProps: "filter", duration: duration * 0.65 },
-        );
-      };
-      img.src = aisleImage(id);
-    },
-    fill(cart: Cart) {
-      if (!renderer) return;
-      const previous = [...goods.children];
-      const falling: T.Object3D[] = [];
-      goods.clear();
-      const items = catalog.flatMap((p) => Array(Math.min(2, cart[p.id] || 0)).fill(p)).slice(0, 12);
-      items.forEach((p, i) => {
-        const index = previous.findIndex((child) => child.name === p.id);
-        const obj = index < 0 ? model(p) : previous.splice(index, 1)[0];
-        if (index < 0) {
-          obj.name = p.id;
-          falling.push(obj);
-          obj.scale.multiplyScalar(0.21);
-        }
-        obj.rotation.set(0.25, i * 1.4, 0.3 * Math.sin(i * 58));
-        obj.position.set(((i % 4) - 1.5) * 0.39, -0.58, -1.03 + Math.floor(i / 4) * 0.46);
-        goods.add(obj);
-      });
-      previous.forEach(dispose);
-      let y = duration ? 1.4 : 0,
-        velocity = 0;
-      const tick = (_: number, ms: number) => {
-        const dt = Math.min(0.034, ms / 1000);
-        velocity -= 11 * dt;
-        y += velocity * dt;
-        if (y <= 0) {
-          y = 0;
-          velocity *= -0.32;
-        }
-        falling.forEach((obj) => (obj.position.y = y - 0.58));
-        draw();
-        if (y === 0 && velocity < 0.22) gsap.ticker.remove(tick);
-      };
-      if (falling.length && duration) gsap.ticker.add(tick);
-      else draw();
-      return () => gsap.ticker.remove(tick);
-    },
-    destroy() {
-      alive = false;
-      gsap.killTweensOf(look);
-      gsap.killTweensOf(el);
-      resize.disconnect();
-      dispose(room);
-      dispose(front);
-      texture?.dispose();
-      renderer?.dispose();
-    },
-  };
-}
-
-export default function Aisle({ view, pins, location, step, carrier, cart, onDrag }: Props) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const scene = useRef<ReturnType<typeof createScene> | null>(null);
-  const last = useRef([0, 0]);
-  useEffect(() => {
-    const world = createScene(canvas.current!, pins);
-    scene.current = world;
-    return () => world.destroy();
-  }, [pins]);
-  useImperativeHandle(
-    view,
-    () => ({
-      turn: (d) => scene.current?.turn(d),
-      reset: () => scene.current?.reset(),
-    }),
-    [],
-  );
-  useEffect(() => scene.current?.visit(location), [location]);
-  useEffect(() => scene.current?.walk(step), [step, location]);
-  useEffect(() => scene.current?.switchTo(carrier), [carrier]);
-  useEffect(() => scene.current?.fill(cart), [cart]);
-  return (
-    <canvas
-      ref={canvas}
-      aria-label="Drag to look around. Use W and S to move and A and D to turn."
-      onPointerDown={(e) => {
-        last.current = [e.clientX, e.clientY];
-        e.currentTarget.setPointerCapture(e.pointerId);
-      }}
-      onPointerMove={(e) => {
-        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-        onDrag();
-        scene.current?.drag(e.clientX - last.current[0], e.clientY - last.current[1]);
-        last.current = [e.clientX, e.clientY];
-      }}
-    />
-  );
+export default function Aisle(props:Props){
+ const canvas=useRef<HTMLCanvasElement>(null),latest=useRef(props);
+ latest.current=props;
+ useEffect(()=>{
+   let active=true,cleanup:(()=>void)|undefined;
+   const el=canvas.current!;
+   async function start(){
+     if(!el.getContext("webgl2",{antialias:true,alpha:true}))return latest.current.ready(false);
+     await physics;if(!active)return;
+     latest.current.progress(2);
+     const loader=new T.TextureLoader();
+     const env=await loader.loadAsync("/images/reflection.webp");
+     if(!active){env.dispose();return}
+     env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.SRGBColorSpace;
+     latest.current.progress(3);
+     await new Promise(requestAnimationFrame);
+     if(!active){env.dispose();return}
+     cleanup=createScene(el,env,()=>latest.current);latest.current.ready(true);
+   }
+   start().catch(err=>{console.error(err);if(active)latest.current.ready(false)});
+   return ()=>{active=false;cleanup?.()};
+ },[]);
+ return <canvas className="absolute inset-0 size-full touch-none cursor-grab active:cursor-grabbing" aria-label="Store. Drag to look around, WASD to walk, E to pick up." ref={canvas}/>;
 }
